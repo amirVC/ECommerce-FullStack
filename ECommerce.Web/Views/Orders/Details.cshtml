@@ -180,16 +180,16 @@
 
                 @if (refundRequest == null)
                 {
-                    <form asp-action="RequestRefund" method="post">
-                        <input type="hidden" name="orderId" value="@Model.Id" />
-                        <div class="mb-2">
-                            <label class="form-label">Why would you like a refund?</label>
-                            <textarea name="reason" class="form-control" rows="2" required></textarea>
-                        </div>
-                        <button type="submit" class="btn btn-outline-danger btn-sm">
-                            Request Refund
-                        </button>
-                    </form>
+<form asp-action="RequestRefund" method="post">
+    <input type="hidden" name="publicId" value="@Model.PublicId" />
+    <div class="mb-2">
+        <label class="form-label">Why would you like a refund?</label>
+        <textarea name="reason" class="form-control" rows="2" required></textarea>
+    </div>
+    <button type="submit" class="btn btn-outline-danger btn-sm">
+        Request Refund
+    </button>
+</form>
                 }
                 else if (string.Equals(refundRequest.Status, "Pending", StringComparison.OrdinalIgnoreCase))
                 {

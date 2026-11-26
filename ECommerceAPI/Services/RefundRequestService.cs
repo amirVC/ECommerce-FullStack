@@ -86,18 +86,19 @@ namespace ECommerceAPI.Services
             var items = await query
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(r => new AdminRefundRequestDto
-                {
-                    Id = r.Id,
-                    OrderId = r.OrderId,
-                    CustomerName = r.User != null ? r.User.FullName : string.Empty,
-                    OrderTotal = r.Order != null ? r.Order.TotalAmount : 0,
-                    Reason = r.Reason,
-                    Status = r.Status,
-                    RequestedAt = r.RequestedAt,
-                    ReviewedAt = r.ReviewedAt,
-                    AdminNote = r.AdminNote
-                })
+.Select(r => new AdminRefundRequestDto
+{
+    Id = r.Id,
+    OrderId = r.OrderId,
+    OrderPublicId = r.Order != null ? r.Order.PublicId : Guid.Empty,
+    CustomerName = r.User != null ? r.User.FullName : string.Empty,
+    OrderTotal = r.Order != null ? r.Order.TotalAmount : 0,
+    Reason = r.Reason,
+    Status = r.Status,
+    RequestedAt = r.RequestedAt,
+    ReviewedAt = r.ReviewedAt,
+    AdminNote = r.AdminNote
+})
                 .ToListAsync();
 
             return new PagedResultDto<AdminRefundRequestDto>
@@ -134,6 +135,7 @@ namespace ECommerceAPI.Services
             {
                 Id = request.Id,
                 OrderId = request.OrderId,
+                OrderPublicId = request.Order?.PublicId ?? Guid.Empty,
                 CustomerName = request.User?.FullName ?? string.Empty,
                 OrderTotal = request.Order?.TotalAmount ?? 0,
                 Reason = request.Reason,
@@ -167,6 +169,7 @@ namespace ECommerceAPI.Services
             {
                 Id = request.Id,
                 OrderId = request.OrderId,
+                OrderPublicId = request.Order?.PublicId ?? Guid.Empty,
                 CustomerName = request.User?.FullName ?? string.Empty,
                 OrderTotal = request.Order?.TotalAmount ?? 0,
                 Reason = request.Reason,

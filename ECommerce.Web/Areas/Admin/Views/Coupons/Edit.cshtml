@@ -20,7 +20,10 @@
     Used <strong>@Model.TimesUsed</strong> time(s) so far. The code itself can't be changed after creation — delete and recreate the coupon if it needs a different code.
 </div>
 
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+<form asp-action="Edit"
+      asp-route-publicId="@Model.PublicId"
+      method="post">
+    @Html.AntiForgeryToken()
     <div class="row g-4">
         <div class="col-md-7">
             <div class="card mb-3">

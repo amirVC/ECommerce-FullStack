@@ -38,14 +38,20 @@ public class RefundRequestService : ApiServiceBase, IRefundRequestService
         return await DeserializeAsync<List<RefundRequestDto>>(response) ?? new();
     }
 
-    public async Task<List<AdminRefundRequestDto>> GetAllAsync()
-    {
-        var client = CreateClient();
-        var response = await client.GetAsync("api/admin/refund-requests");
-        if (!response.IsSuccessStatusCode)
-            return new();
-        return await DeserializeAsync<List<AdminRefundRequestDto>>(response) ?? new();
-    }
+public async Task<List<AdminRefundRequestDto>> GetAllAsync()
+{
+    var client = CreateClient();
+
+    var response = await client.GetAsync(
+        "api/admin/refund-requests?page=1&pageSize=20");
+
+    if (!response.IsSuccessStatusCode)
+        return new();
+
+    var result = await DeserializeAsync<PagedResultDto<AdminRefundRequestDto>>(response);
+
+    return result?.Items ?? new();
+}
 
     public async Task<AdminRefundRequestDto?> ApproveAsync(int id, string? adminNote)
     {

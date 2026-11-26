@@ -4,7 +4,10 @@ namespace ECommerceAPI.Services.Interfaces;
 
 public interface IAdminReviewService
 {
-    Task<PagedResultDto<AdminReviewDto>> GetAllReviewsAsync(int page, int pageSize, string? status);
-    Task<AdminReviewDto> UpdateStatusAsync(int reviewId, string status);
-    Task DeleteReviewAsync(int reviewId);
+    Task<PagedResultDto<AdminReviewDto>> GetAllReviewsAsync(
+        int page, int pageSize, string? status);
+
+    Task<AdminReviewDto> UpdateStatusAsync(Guid publicId, string status);
+
+    Task DeleteReviewAsync(Guid publicId);
 }

@@ -55,11 +55,21 @@
                         {
                             <tr>
                                 <td>#@r.Id</td>
-                                <td>
-                                    <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@r.OrderId">
-                                        #@r.OrderId
-                                    </a>
-                                </td>
+<td>
+    @if (r.OrderPublicId != Guid.Empty)
+    {
+        <a asp-area="Admin"
+           asp-controller="Orders"
+           asp-action="Details"
+           asp-route-publicId="@r.OrderPublicId">
+            View Order
+        </a>
+    }
+    else
+    {
+        <span class="text-muted">Order unavailable</span>
+    }
+</td>
                                 <td>@r.CustomerName</td>
                                 <td>$@r.OrderTotal</td>
                                 <td style="max-width: 260px;">@r.Reason</td>

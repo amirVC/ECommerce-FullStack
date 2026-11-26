@@ -3,6 +3,7 @@
 public class CouponDto
 {
     public int Id { get; set; }
+    public Guid PublicId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string DiscountType { get; set; } = string.Empty;

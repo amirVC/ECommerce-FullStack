@@ -1,4 +1,4 @@
-﻿using System;
+﻿
 using ECommerce.Web.DTOs;
 using ECommerce.Web.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +22,8 @@ public class CampaignsController : Controller
         _categoryService = categoryService;
     }
 
+    // INDEX
+
     public async Task<IActionResult> Index()
     {
         var campaigns = await _campaignService.GetAllAsync();
@@ -29,16 +31,16 @@ public class CampaignsController : Controller
         return View(campaigns);
     }
 
+    // CREATE - GET
+
     public async Task<IActionResult> Create()
     {
-        var products = await _productService.GetProductsAsync();
-        var categories = await _categoryService.GetAllAsync();
-
-        ViewBag.Products = products.Items;
-        ViewBag.Categories = categories;
+        await LoadCampaignViewDataAsync();
 
         return View();
     }
+
+    // CREATE - POST
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -47,11 +49,7 @@ public class CampaignsController : Controller
     {
         if (!ModelState.IsValid)
         {
-            var products = await _productService.GetProductsAsync();
-            var categories = await _categoryService.GetAllAsync();
-
-            ViewBag.Products = products.Items;
-            ViewBag.Categories = categories;
+            await LoadCampaignViewDataAsync();
 
             return View(dto);
         }
@@ -69,65 +67,56 @@ public class CampaignsController : Controller
         {
             TempData["Error"] = ex.Message;
 
-            var products = await _productService.GetProductsAsync();
-            var categories = await _categoryService.GetAllAsync();
-
-            ViewBag.Products = products.Items;
-            ViewBag.Categories = categories;
+            await LoadCampaignViewDataAsync();
 
             return View(dto);
         }
     }
-    public async Task<IActionResult> Edit(int id)
+
+    // EDIT - GET
+    // The route value "id" is a GUID (Campaign.PublicId),
+    // not the numeric database primary key.
+
+    public async Task<IActionResult> Edit(Guid id)
     {
-        var campaign = await _campaignService.GetByIdAsync(id);
+        if (id == Guid.Empty)
+            return NotFound();
+
+        var campaign =
+            await _campaignService.GetByPublicIdAsync(id);
 
         if (campaign == null)
             return NotFound();
 
-        var products = await _productService.GetProductsAsync();
-        var categories = await _categoryService.GetAllAsync();
-
-        ViewBag.Products = products.Items;
-        ViewBag.Categories = categories;
+        await LoadCampaignViewDataAsync();
 
         return View(campaign);
     }
 
+    // EDIT - POST
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
-        int id,
+        Guid id,
         AdminUpdateCampaignDto dto)
     {
+        if (id == Guid.Empty)
+            return NotFound();
+
         if (!ModelState.IsValid)
         {
-            var products = await _productService.GetProductsAsync();
-            var categories = await _categoryService.GetAllAsync();
+            await LoadCampaignViewDataAsync();
 
-            ViewBag.Products = products.Items;
-            ViewBag.Categories = categories;
-
-            var campaign = new CampaignDto
-            {
-                Id = id,
-                Name = dto.Name,
-                Description = dto.Description,
-                DiscountType = dto.DiscountType,
-                DiscountValue = dto.DiscountValue,
-                StartDate = dto.StartDate,
-                EndDate = dto.EndDate,
-                IsActive = dto.IsActive,
-                ProductIds = dto.ProductIds ?? new List<int>(),
-                CategoryIds = dto.CategoryIds ?? new List<int>()
-            };
+            var campaign = BuildCampaignViewModel(id, dto);
 
             return View(campaign);
         }
 
         try
         {
-            var result = await _campaignService.UpdateAsync(id, dto);
+            var result =
+                await _campaignService.UpdateByPublicIdAsync(id, dto);
 
             if (result == null)
                 return NotFound();
@@ -141,17 +130,26 @@ public class CampaignsController : Controller
         {
             TempData["ErrorMessage"] = ex.Message;
 
-            return View(dto);
+            await LoadCampaignViewDataAsync();
+
+            var campaign = BuildCampaignViewModel(id, dto);
+
+            return View(campaign);
         }
     }
 
+    // DELETE - POST
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(Guid id)
     {
+        if (id == Guid.Empty)
+            return NotFound();
+
         try
         {
-            await _campaignService.DeleteAsync(id);
+            await _campaignService.DeleteByPublicIdAsync(id);
 
             TempData["SuccessMessage"] =
                 "Campaign deleted successfully.";
@@ -162,5 +160,42 @@ public class CampaignsController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    // LOAD PRODUCTS AND CATEGORIES
+
+    private async Task LoadCampaignViewDataAsync()
+    {
+        var products = await _productService.GetProductsAsync();
+        var categories = await _categoryService.GetAllAsync();
+
+        ViewBag.Products = products.Items;
+        ViewBag.Categories = categories;
+    }
+
+    // BUILD EDIT VIEW MODEL
+
+    private static CampaignDto BuildCampaignViewModel(
+        Guid publicId,
+        AdminUpdateCampaignDto dto)
+    {
+        return new CampaignDto
+        {
+            PublicId = publicId,
+
+            Name = dto.Name,
+            Description = dto.Description,
+
+            DiscountType = dto.DiscountType,
+            DiscountValue = dto.DiscountValue,
+
+            StartDate = dto.StartDate,
+            EndDate = dto.EndDate,
+
+            IsActive = dto.IsActive,
+
+            ProductIds = dto.ProductIds ?? new List<int>(),
+            CategoryIds = dto.CategoryIds ?? new List<int>()
+        };
     }
 }

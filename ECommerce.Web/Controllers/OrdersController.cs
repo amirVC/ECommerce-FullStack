@@ -62,6 +62,7 @@ public class OrdersController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestRefund(Guid publicId, string reason)
     {
         if (!_authService.IsLoggedIn())

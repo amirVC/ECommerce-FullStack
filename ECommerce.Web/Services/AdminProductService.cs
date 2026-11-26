@@ -20,17 +20,19 @@ public class AdminProductService : ApiServiceBase, IAdminProductService
     {
     }
 
-    public async Task<List<AdminProductDto>> GetAllAsync()
-    {
-        var client = CreateClient();
+public async Task<List<AdminProductDto>> GetAllAsync()
+{
+    var client = CreateClient();
 
-        var response = await client.GetAsync("api/admin/products");
+    var response = await client.GetAsync(
+        "api/admin/products?page=1&pageSize=1000");
 
-        response.EnsureSuccessStatusCode();
+    response.EnsureSuccessStatusCode();
 
-        return await DeserializeAsync<List<AdminProductDto>>(response)
-               ?? new();
-    }
+    var result = await DeserializeAsync<PagedResultDto<AdminProductDto>>(response);
+
+    return result?.Items ?? new List<AdminProductDto>();
+}
 
     public async Task<AdminProductDto> CreateAsync(AdminCreateProductDto dto, IFormFile? imageFile)
     {

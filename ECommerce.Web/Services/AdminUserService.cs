@@ -27,26 +27,29 @@ public class AdminUserService : ApiServiceBase, IAdminUserService
                ?? new();
     }
 
-    public async Task<AdminUserDetailsDto?> GetByIdAsync(int id)
+    public async Task<AdminUserDetailsDto?> GetByPublicIdAsync(Guid publicId)
     {
         var client = CreateClient();
 
-        var response = await client.GetAsync($"api/admin/users/{id}");
+        var response = await client.GetAsync(
+            $"api/admin/users/{publicId}");
 
-        if (!response.IsSuccessStatusCode)
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
+
+        response.EnsureSuccessStatusCode();
 
         return await DeserializeAsync<AdminUserDetailsDto>(response);
     }
 
     public async Task UpdateRoleAsync(
-        int id,
+        Guid publicId,
         UpdateUserRoleDto dto)
     {
         var client = CreateClient();
 
         var response = await client.PutAsync(
-            $"api/admin/users/{id}/role",
+            $"api/admin/users/{publicId}/role",
             new StringContent(
                 JsonSerializer.Serialize(dto),
                 Encoding.UTF8,
@@ -55,16 +58,16 @@ public class AdminUserService : ApiServiceBase, IAdminUserService
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid publicId)
     {
         var client = CreateClient();
 
-        var response = await client.DeleteAsync($"api/admin/users/{id}");
+        var response = await client.DeleteAsync(
+            $"api/admin/users/{publicId}");
 
         if (!response.IsSuccessStatusCode)
         {
             var error = await ReadErrorAsync(response);
-
             throw new Exception(error);
         }
     }

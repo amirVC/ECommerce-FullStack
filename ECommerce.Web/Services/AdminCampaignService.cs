@@ -1,4 +1,5 @@
-﻿using ECommerce.Web.DTOs;
+﻿
+using ECommerce.Web.DTOs;
 using ECommerce.Web.Interfaces;
 using ECommerce.Web.Services.Http;
 
@@ -20,10 +21,13 @@ public class AdminCampaignService : IAdminCampaignService
             ?? new List<CampaignDto>();
     }
 
-    public async Task<CampaignDto?> GetByIdAsync(int id)
+    public async Task<CampaignDto?> GetByPublicIdAsync(Guid publicId)
     {
+        if (publicId == Guid.Empty)
+            return null;
+
         return await _apiClient.GetAsync<CampaignDto>(
-            $"api/admin/campaigns/{id}");
+            $"api/admin/campaigns/{publicId}");
     }
 
     public async Task<CampaignDto> CreateAsync(
@@ -38,23 +42,31 @@ public class AdminCampaignService : IAdminCampaignService
             "api/admin/campaigns",
             dto);
     }
-    public async Task<CampaignDto?> UpdateAsync(
-        int id,
+
+    public async Task<CampaignDto?> UpdateByPublicIdAsync(
+        Guid publicId,
         AdminUpdateCampaignDto dto)
     {
+        if (publicId == Guid.Empty)
+            return null;
+
         dto.StartDate = ToUtc(dto.StartDate);
         dto.EndDate = ToUtc(dto.EndDate);
 
         return await _apiClient.PutAsync<
             AdminUpdateCampaignDto,
             CampaignDto>(
-            $"api/admin/campaigns/{id}",
+            $"api/admin/campaigns/{publicId}",
             dto);
     }
-    public async Task DeleteAsync(int id)
+
+    public async Task DeleteByPublicIdAsync(Guid publicId)
     {
+        if (publicId == Guid.Empty)
+            throw new ArgumentException("Invalid campaign PublicId.");
+
         await _apiClient.DeleteAsync<object>(
-            $"api/admin/campaigns/{id}");
+            $"api/admin/campaigns/{publicId}");
     }
 
     private static DateTime ToUtc(DateTime value)
@@ -64,5 +76,4 @@ public class AdminCampaignService : IAdminCampaignService
             DateTimeKind.Local
         ).ToUniversalTime();
     }
-
 }

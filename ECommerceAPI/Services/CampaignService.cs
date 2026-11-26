@@ -1,4 +1,5 @@
-﻿using ECommerceAPI.Data;
+﻿
+using ECommerceAPI.Data;
 using ECommerceAPI.DTOs;
 using ECommerceAPI.Models;
 using ECommerceAPI.Services.Interfaces;
@@ -15,9 +16,7 @@ public class CampaignService : ICampaignService
         _context = context;
     }
 
-
     // GET ALL CAMPAIGNS
-
 
     public async Task<List<CampaignDto>> GetAllAsync()
     {
@@ -27,6 +26,7 @@ public class CampaignService : ICampaignService
             .Select(c => new CampaignDto
             {
                 Id = c.Id,
+                PublicId = c.PublicId,
                 Name = c.Name,
                 Description = c.Description,
                 DiscountType = (int)c.DiscountType,
@@ -46,9 +46,8 @@ public class CampaignService : ICampaignService
             .ToListAsync();
     }
 
-
-    // GET CAMPAIGN BY ID
-
+    // GET CAMPAIGN BY NUMERIC ID
+    // Kept for existing internal callers.
 
     public async Task<CampaignDto?> GetByIdAsync(int id)
     {
@@ -58,6 +57,7 @@ public class CampaignService : ICampaignService
             .Select(c => new CampaignDto
             {
                 Id = c.Id,
+                PublicId = c.PublicId,
                 Name = c.Name,
                 Description = c.Description,
                 DiscountType = (int)c.DiscountType,
@@ -77,18 +77,43 @@ public class CampaignService : ICampaignService
             .FirstOrDefaultAsync();
     }
 
+    // GET CAMPAIGN BY PUBLIC ID
+
+    public async Task<CampaignDto?> GetByPublicIdAsync(Guid publicId)
+    {
+        return await _context.Campaigns
+            .AsNoTracking()
+            .Where(c => c.PublicId == publicId)
+            .Select(c => new CampaignDto
+            {
+                Id = c.Id,
+                PublicId = c.PublicId,
+                Name = c.Name,
+                Description = c.Description,
+                DiscountType = (int)c.DiscountType,
+                DiscountValue = c.DiscountValue,
+                StartDate = c.StartDate,
+                EndDate = c.EndDate,
+                IsActive = c.IsActive,
+
+                ProductIds = c.CampaignProducts
+                    .Select(cp => cp.ProductId)
+                    .ToList(),
+
+                CategoryIds = c.CampaignCategories
+                    .Select(cc => cc.CategoryId)
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+    }
 
     // CREATE CAMPAIGN
-
 
     public async Task<CampaignDto> CreateAsync(
         AdminCreateCampaignDto dto)
     {
-        var startDate =
-            NormalizeToUtc(dto.StartDate);
-
-        var endDate =
-            NormalizeToUtc(dto.EndDate);
+        var startDate = NormalizeToUtc(dto.StartDate);
+        var endDate = NormalizeToUtc(dto.EndDate);
 
         ValidateCampaign(
             dto.Name,
@@ -99,22 +124,22 @@ public class CampaignService : ICampaignService
 
         var campaign = new Campaign
         {
+            PublicId = Guid.NewGuid(),
+
             Name = dto.Name.Trim(),
             Description = dto.Description?.Trim(),
 
             DiscountType =
                 (CampaignDiscountType)dto.DiscountType,
 
-            DiscountValue =
-                dto.DiscountValue,
+            DiscountValue = dto.DiscountValue,
 
             StartDate = startDate,
             EndDate = endDate,
             IsActive = dto.IsActive
         };
 
-        foreach (var productId in
-                 dto.ProductIds.Distinct())
+        foreach (var productId in dto.ProductIds.Distinct())
         {
             campaign.CampaignProducts.Add(
                 new CampaignProduct
@@ -123,8 +148,7 @@ public class CampaignService : ICampaignService
                 });
         }
 
-        foreach (var categoryId in
-                 dto.CategoryIds.Distinct())
+        foreach (var categoryId in dto.CategoryIds.Distinct())
         {
             campaign.CampaignCategories.Add(
                 new CampaignCategory
@@ -137,24 +161,20 @@ public class CampaignService : ICampaignService
 
         await _context.SaveChangesAsync();
 
-        return await GetByIdAsync(campaign.Id)
+        return await GetByPublicIdAsync(campaign.PublicId)
                ?? throw new InvalidOperationException(
                    "Campaign could not be loaded after creation.");
     }
 
-
-    // UPDATE CAMPAIGN
-
+    // UPDATE CAMPAIGN BY NUMERIC ID
+    // Kept for existing internal callers.
 
     public async Task<CampaignDto?> UpdateAsync(
         int id,
         AdminUpdateCampaignDto dto)
     {
-        var startDate =
-            NormalizeToUtc(dto.StartDate);
-
-        var endDate =
-            NormalizeToUtc(dto.EndDate);
+        var startDate = NormalizeToUtc(dto.StartDate);
+        var endDate = NormalizeToUtc(dto.EndDate);
 
         ValidateCampaign(
             dto.Name,
@@ -163,41 +183,29 @@ public class CampaignService : ICampaignService
             startDate,
             endDate);
 
-        var campaign =
-            await _context.Campaigns
-                .Include(c => c.CampaignProducts)
-                .Include(c => c.CampaignCategories)
-                .FirstOrDefaultAsync(c => c.Id == id);
+        var campaign = await _context.Campaigns
+            .Include(c => c.CampaignProducts)
+            .Include(c => c.CampaignCategories)
+            .FirstOrDefaultAsync(c => c.Id == id);
 
         if (campaign == null)
             return null;
 
-        campaign.Name =
-            dto.Name.Trim();
-
-        campaign.Description =
-            dto.Description?.Trim();
+        campaign.Name = dto.Name.Trim();
+        campaign.Description = dto.Description?.Trim();
 
         campaign.DiscountType =
             (CampaignDiscountType)dto.DiscountType;
 
-        campaign.DiscountValue =
-            dto.DiscountValue;
-
-        campaign.StartDate =
-            startDate;
-
-        campaign.EndDate =
-            endDate;
-
-        campaign.IsActive =
-            dto.IsActive;
+        campaign.DiscountValue = dto.DiscountValue;
+        campaign.StartDate = startDate;
+        campaign.EndDate = endDate;
+        campaign.IsActive = dto.IsActive;
 
         campaign.CampaignProducts.Clear();
         campaign.CampaignCategories.Clear();
 
-        foreach (var productId in
-                 dto.ProductIds.Distinct())
+        foreach (var productId in dto.ProductIds.Distinct())
         {
             campaign.CampaignProducts.Add(
                 new CampaignProduct
@@ -207,8 +215,7 @@ public class CampaignService : ICampaignService
                 });
         }
 
-        foreach (var categoryId in
-                 dto.CategoryIds.Distinct())
+        foreach (var categoryId in dto.CategoryIds.Distinct())
         {
             campaign.CampaignCategories.Add(
                 new CampaignCategory
@@ -223,15 +230,76 @@ public class CampaignService : ICampaignService
         return await GetByIdAsync(campaign.Id);
     }
 
+    // UPDATE CAMPAIGN BY PUBLIC ID
 
-    // DELETE CAMPAIGN
+    public async Task<CampaignDto?> UpdateByPublicIdAsync(
+        Guid publicId,
+        AdminUpdateCampaignDto dto)
+    {
+        var startDate = NormalizeToUtc(dto.StartDate);
+        var endDate = NormalizeToUtc(dto.EndDate);
 
+        ValidateCampaign(
+            dto.Name,
+            dto.DiscountType,
+            dto.DiscountValue,
+            startDate,
+            endDate);
+
+        var campaign = await _context.Campaigns
+            .Include(c => c.CampaignProducts)
+            .Include(c => c.CampaignCategories)
+            .FirstOrDefaultAsync(c => c.PublicId == publicId);
+
+        if (campaign == null)
+            return null;
+
+        campaign.Name = dto.Name.Trim();
+        campaign.Description = dto.Description?.Trim();
+
+        campaign.DiscountType =
+            (CampaignDiscountType)dto.DiscountType;
+
+        campaign.DiscountValue = dto.DiscountValue;
+        campaign.StartDate = startDate;
+        campaign.EndDate = endDate;
+        campaign.IsActive = dto.IsActive;
+
+        campaign.CampaignProducts.Clear();
+        campaign.CampaignCategories.Clear();
+
+        foreach (var productId in dto.ProductIds.Distinct())
+        {
+            campaign.CampaignProducts.Add(
+                new CampaignProduct
+                {
+                    CampaignId = campaign.Id,
+                    ProductId = productId
+                });
+        }
+
+        foreach (var categoryId in dto.CategoryIds.Distinct())
+        {
+            campaign.CampaignCategories.Add(
+                new CampaignCategory
+                {
+                    CampaignId = campaign.Id,
+                    CategoryId = categoryId
+                });
+        }
+
+        await _context.SaveChangesAsync();
+
+        return await GetByPublicIdAsync(campaign.PublicId);
+    }
+
+    // DELETE CAMPAIGN BY NUMERIC ID
+    // Kept for existing internal callers.
 
     public async Task<bool> DeleteAsync(int id)
     {
-        var campaign =
-            await _context.Campaigns
-                .FirstOrDefaultAsync(c => c.Id == id);
+        var campaign = await _context.Campaigns
+            .FirstOrDefaultAsync(c => c.Id == id);
 
         if (campaign == null)
             return false;
@@ -243,15 +311,29 @@ public class CampaignService : ICampaignService
         return true;
     }
 
+    // DELETE CAMPAIGN BY PUBLIC ID
+
+    public async Task<bool> DeleteByPublicIdAsync(Guid publicId)
+    {
+        var campaign = await _context.Campaigns
+            .FirstOrDefaultAsync(c => c.PublicId == publicId);
+
+        if (campaign == null)
+            return false;
+
+        _context.Campaigns.Remove(campaign);
+
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
 
     // GET ACTIVE CAMPAIGN FOR ONE PRODUCT
-
 
     public async Task<CampaignDto?>
         GetActiveCampaignForProductAsync(int productId)
     {
-        var now =
-            DateTime.UtcNow;
+        var now = DateTime.UtcNow;
 
         return await _context.Campaigns
             .AsNoTracking()
@@ -273,6 +355,7 @@ public class CampaignService : ICampaignService
             .Select(c => new CampaignDto
             {
                 Id = c.Id,
+                PublicId = c.PublicId,
                 Name = c.Name,
                 Description = c.Description,
                 DiscountType = (int)c.DiscountType,
@@ -292,121 +375,97 @@ public class CampaignService : ICampaignService
             .FirstOrDefaultAsync();
     }
 
-
-
+    // GET ACTIVE CAMPAIGNS FOR MULTIPLE PRODUCTS
 
     public async Task<Dictionary<int, CampaignDto>>
         GetActiveCampaignsForProductsAsync(
             IEnumerable<(int ProductId, int CategoryId)> products)
     {
-        var productList =
-            products.ToList();
+        var productList = products.ToList();
 
         if (productList.Count == 0)
         {
             return new Dictionary<int, CampaignDto>();
         }
 
-        var productIds =
-            productList
-                .Select(x => x.ProductId)
-                .Distinct()
-                .ToList();
+        var productIds = productList
+            .Select(x => x.ProductId)
+            .Distinct()
+            .ToList();
 
-        var categoryIds =
-            productList
-                .Select(x => x.CategoryId)
-                .Distinct()
-                .ToList();
+        var categoryIds = productList
+            .Select(x => x.CategoryId)
+            .Distinct()
+            .ToList();
 
-        var now =
-            DateTime.UtcNow;
+        var now = DateTime.UtcNow;
 
+        var campaigns = await _context.Campaigns
+            .AsNoTracking()
+            .Where(c =>
+                c.IsActive &&
+                c.StartDate <= now &&
+                c.EndDate >= now &&
+                (
+                    c.CampaignProducts.Any(cp =>
+                        productIds.Contains(cp.ProductId))
 
+                    ||
 
+                    c.CampaignCategories.Any(cc =>
+                        categoryIds.Contains(cc.CategoryId))
+                ))
+            .OrderByDescending(c => c.Id)
+            .Select(c => new CampaignDto
+            {
+                Id = c.Id,
+                PublicId = c.PublicId,
+                Name = c.Name,
+                Description = c.Description,
+                DiscountType = (int)c.DiscountType,
+                DiscountValue = c.DiscountValue,
+                StartDate = c.StartDate,
+                EndDate = c.EndDate,
+                IsActive = c.IsActive,
 
-        var campaigns =
-            await _context.Campaigns
-                .AsNoTracking()
-                .Where(c =>
-                    c.IsActive &&
-                    c.StartDate <= now &&
-                    c.EndDate >= now &&
-                    (
-                        c.CampaignProducts.Any(cp =>
-                            productIds.Contains(cp.ProductId))
+                ProductIds = c.CampaignProducts
+                    .Select(cp => cp.ProductId)
+                    .ToList(),
 
-                        ||
-
-                        c.CampaignCategories.Any(cc =>
-                            categoryIds.Contains(cc.CategoryId))
-                    ))
-                .OrderByDescending(c => c.Id)
-                .Select(c => new CampaignDto
-                {
-                    Id = c.Id,
-                    Name = c.Name,
-                    Description = c.Description,
-                    DiscountType =
-                        (int)c.DiscountType,
-                    DiscountValue =
-                        c.DiscountValue,
-                    StartDate =
-                        c.StartDate,
-                    EndDate =
-                        c.EndDate,
-                    IsActive =
-                        c.IsActive,
-
-                    ProductIds =
-                        c.CampaignProducts
-                            .Select(cp => cp.ProductId)
-                            .ToList(),
-
-                    CategoryIds =
-                        c.CampaignCategories
-                            .Select(cc => cc.CategoryId)
-                            .ToList()
-                })
-                .ToListAsync();
-
+                CategoryIds = c.CampaignCategories
+                    .Select(cc => cc.CategoryId)
+                    .ToList()
+            })
+            .ToListAsync();
 
         // MATCH CAMPAIGNS IN MEMORY
 
-
-        var result =
-            new Dictionary<int, CampaignDto>();
+        var result = new Dictionary<int, CampaignDto>();
 
         foreach (var product in productList)
         {
-            var campaign =
-                campaigns.FirstOrDefault(c =>
-                    c.ProductIds.Contains(
-                        product.ProductId)
-                    ||
-                    c.CategoryIds.Contains(
-                        product.CategoryId));
+            var campaign = campaigns.FirstOrDefault(c =>
+                c.ProductIds.Contains(product.ProductId)
+                ||
+                c.CategoryIds.Contains(product.CategoryId));
 
             if (campaign != null)
             {
-                result[product.ProductId] =
-                    campaign;
+                result[product.ProductId] = campaign;
             }
         }
 
         return result;
     }
 
-
-
+    // CALCULATE DISCOUNT FOR ONE PRODUCT
 
     public async Task<decimal> CalculateDiscountAsync(
         Product product,
         decimal basePrice)
     {
         var campaign =
-            await GetActiveCampaignForProductAsync(
-                product.Id);
+            await GetActiveCampaignForProductAsync(product.Id);
 
         if (campaign == null)
             return 0m;
@@ -414,8 +473,7 @@ public class CampaignService : ICampaignService
         return ComputeDiscount(campaign, basePrice);
     }
 
-
-
+    // COMPUTE DISCOUNT
 
     public static decimal ComputeDiscount(
         CampaignDto? campaign,
@@ -435,14 +493,10 @@ public class CampaignService : ICampaignService
         }
         else
         {
-            discount =
-                campaign.DiscountValue;
+            discount = campaign.DiscountValue;
         }
 
-        discount =
-            Math.Min(
-                discount,
-                basePrice);
+        discount = Math.Min(discount, basePrice);
 
         return Math.Round(
             discount,
@@ -450,8 +504,7 @@ public class CampaignService : ICampaignService
             MidpointRounding.AwayFromZero);
     }
 
-
-
+    // CALCULATE DISCOUNTS IN BATCH
 
     public async Task<Dictionary<int, CampaignDiscountResult>>
         CalculateDiscountsBatchAsync(
@@ -459,13 +512,17 @@ public class CampaignService : ICampaignService
             IReadOnlyDictionary<int, decimal> basePricesByProductId)
     {
         var productList = products.ToList();
-        var result = new Dictionary<int, CampaignDiscountResult>();
+
+        var result =
+            new Dictionary<int, CampaignDiscountResult>();
 
         if (productList.Count == 0)
             return result;
 
         var lookupInput = productList
-            .Select(p => (ProductId: p.Id, CategoryId: p.CategoryId));
+            .Select(p => (
+                ProductId: p.Id,
+                CategoryId: p.CategoryId));
 
         var campaignsByProductId =
             await GetActiveCampaignsForProductsAsync(lookupInput);
@@ -473,15 +530,21 @@ public class CampaignService : ICampaignService
         foreach (var product in productList)
         {
             var basePrice =
-                basePricesByProductId.TryGetValue(product.Id, out var bp)
+                basePricesByProductId.TryGetValue(
+                    product.Id,
+                    out var bp)
                     ? bp
                     : product.Price;
 
-            if (campaignsByProductId.TryGetValue(product.Id, out var campaign))
+            if (campaignsByProductId.TryGetValue(
+                product.Id,
+                out var campaign))
             {
                 result[product.Id] = new CampaignDiscountResult
                 {
-                    DiscountAmount = ComputeDiscount(campaign, basePrice),
+                    DiscountAmount =
+                        ComputeDiscount(campaign, basePrice),
+
                     CampaignName = campaign.Name
                 };
             }
@@ -498,9 +561,7 @@ public class CampaignService : ICampaignService
         return result;
     }
 
-
     // VALIDATION
-
 
     private static void ValidateCampaign(
         string name,
@@ -545,30 +606,24 @@ public class CampaignService : ICampaignService
         }
     }
 
-
     // UTC NORMALIZATION
 
-
-    private static DateTime NormalizeToUtc(
-        DateTime value)
+    private static DateTime NormalizeToUtc(DateTime value)
     {
         return value.Kind switch
         {
-            DateTimeKind.Utc =>
+            DateTimeKind.Utc => value,
+
+            DateTimeKind.Local => value.ToUniversalTime(),
+
+            _ => DateTime.SpecifyKind(
                 value,
-
-            DateTimeKind.Local =>
-                value.ToUniversalTime(),
-
-            _ =>
-                DateTime.SpecifyKind(
-                    value,
-                    DateTimeKind.Utc)
+                DateTimeKind.Utc)
         };
     }
 }
 
-
+// CAMPAIGN DISCOUNT RESULT
 
 public class CampaignDiscountResult
 {

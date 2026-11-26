@@ -24,20 +24,16 @@ public class CampaignsController : ControllerBase
 
         return Ok(campaigns);
     }
+[HttpGet("{publicId:guid}")]
+public async Task<IActionResult> GetByPublicId(Guid publicId)
+{
+    var campaign = await _campaignService.GetByPublicIdAsync(publicId);
 
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var campaign = await _campaignService.GetByIdAsync(id);
+    if (campaign == null)
+        return NotFound(new { Message = "Campaign not found." });
 
-        if (campaign == null)
-            return NotFound(new
-            {
-                Message = "Campaign not found."
-            });
-
-        return Ok(campaign);
-    }
+    return Ok(campaign);
+}
 
     [HttpPost]
     public async Task<IActionResult> Create(
@@ -46,41 +42,35 @@ public class CampaignsController : ControllerBase
         var campaign = await _campaignService.CreateAsync(dto);
 
         return CreatedAtAction(
-            nameof(GetById),
-            new { id = campaign.Id },
+            nameof(GetByPublicId),
+            new { publicId = campaign.PublicId },
             campaign);
     }
 
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(
-        int id,
-        [FromBody] AdminUpdateCampaignDto dto)
+[HttpPut("{publicId:guid}")]
+public async Task<IActionResult> Update(
+    Guid publicId,
+    [FromBody] AdminUpdateCampaignDto dto)
+{
+    var campaign = await _campaignService.UpdateByPublicIdAsync(publicId, dto);
+
+    if (campaign == null)
+        return NotFound(new { Message = "Campaign not found." });
+
+    return Ok(campaign);
+}
+
+[HttpDelete("{publicId:guid}")]
+public async Task<IActionResult> Delete(Guid publicId)
+{
+    var deleted = await _campaignService.DeleteByPublicIdAsync(publicId);
+
+    if (!deleted)
+        return NotFound(new { Message = "Campaign not found." });
+
+    return Ok(new
     {
-        var campaign = await _campaignService.UpdateAsync(id, dto);
-
-        if (campaign == null)
-            return NotFound(new
-            {
-                Message = "Campaign not found."
-            });
-
-        return Ok(campaign);
-    }
-
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var deleted = await _campaignService.DeleteAsync(id);
-
-        if (!deleted)
-            return NotFound(new
-            {
-                Message = "Campaign not found."
-            });
-
-        return Ok(new
-        {
-            Message = "Campaign deleted successfully."
-        });
-    }
+        Message = "Campaign deleted successfully."
+    });
+}
 }

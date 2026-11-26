@@ -129,21 +129,30 @@ else
 
                             <td class="text-end pe-3">
                                 <div class="d-flex justify-content-end gap-1">
-                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
-                                        <input type="hidden" name="id" value="@r.Id" />
-                                        <input type="hidden" name="statusFilter" value="@statusFilter" />
-                                        <input type="hidden" name="status" value="@(r.Status == "Approved" ? "Hidden" : "Approved")" />
-                                        <button type="submit" class="btn btn-sm btn-outline-warning" title="@(r.Status == "Approved" ? "Hide review" : "Approve review")">
-                                            <i class="bi @(r.Status == "Approved" ? "bi-eye-slash" : "bi-check-lg")"></i>
-                                        </button>
-                                    </form>
-                                    <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this review permanently?');">
-                                        <input type="hidden" name="id" value="@r.Id" />
-                                        <input type="hidden" name="statusFilter" value="@statusFilter" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete review">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
+<form asp-action="UpdateStatus" method="post" class="d-inline">
+    <input type="hidden" name="publicId" value="@r.PublicId" />
+    <input type="hidden" name="statusFilter" value="@statusFilter" />
+    <input type="hidden" name="status" value="@(r.Status == "Approved" ? "Hidden" : "Approved")" />
+
+    <button type="submit"
+            class="btn btn-sm btn-outline-warning"
+            title="@(r.Status == "Approved" ? "Hide review" : "Approve review")">
+        <i class="bi @(r.Status == "Approved" ? "bi-eye-slash" : "bi-check-lg")"></i>
+    </button>
+</form>
+
+<form asp-action="Delete"
+      method="post"
+      class="d-inline"
+      onsubmit="return confirm('Delete this review permanently?');">
+
+    <input type="hidden" name="publicId" value="@r.PublicId" />
+    <input type="hidden" name="statusFilter" value="@statusFilter" />
+
+    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete review">
+        <i class="bi bi-trash"></i>
+    </button>
+</form>
                                 </div>
                             </td>
                         </tr>

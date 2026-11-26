@@ -10,7 +10,6 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
 
         <div>
-
             <h2 class="mb-1">
                 👤 User Details
             </h2>
@@ -18,14 +17,11 @@
             <p class="text-muted mb-0">
                 Customer profile and order history
             </p>
-
         </div>
 
         <a asp-action="Index"
            class="btn btn-outline-secondary">
-
             ← Back to Users
-
         </a>
 
     </div>
@@ -53,7 +49,7 @@
                     <hr />
 
                     <form asp-action="UpdateRole"
-                          asp-route-id="@Model.Id"
+                          asp-route-publicId="@Model.PublicId"
                           method="post">
 
                         <div class="mb-3 text-start">
@@ -92,9 +88,7 @@
 
                         <button type="submit"
                                 class="btn btn-success w-100">
-
                             💾 Update Role
-
                         </button>
 
                     </form>
@@ -109,14 +103,15 @@
                         </p>
 
                         <p class="mb-0">
-                            <strong>User ID:</strong><br />
-                            #@Model.Id
+                            <strong>Public ID:</strong><br />
+                            <small class="text-muted">
+                                @Model.PublicId
+                            </small>
                         </p>
 
                     </div>
 
                 </div>
-
             </div>
 
         </div>
@@ -138,7 +133,6 @@
                             </h2>
 
                         </div>
-
                     </div>
 
                 </div>
@@ -156,7 +150,6 @@
                             </h2>
 
                         </div>
-
                     </div>
 
                 </div>
@@ -168,9 +161,7 @@
                 <div class="card-header bg-dark text-white">
 
                     <h5 class="mb-0">
-
                         🛒 Order History
-
                     </h5>
 
                 </div>
@@ -182,16 +173,12 @@
                         <table class="table table-hover align-middle">
 
                             <thead>
-
                                 <tr>
-
-                                    <th>ID</th>
+                                    <th>Order ID</th>
                                     <th>Date</th>
                                     <th>Status</th>
                                     <th>Total</th>
-
                                 </tr>
-
                             </thead>
 
                             <tbody>
@@ -238,9 +225,7 @@
                                         </td>
 
                                         <td>
-
                                             $@order.TotalAmount.ToString("N2")
-
                                         </td>
 
                                     </tr>
@@ -253,18 +238,13 @@
                     else
                     {
                         <div class="text-center py-5">
-
                             <h5 class="text-muted">
-
                                 No orders yet.
-
                             </h5>
-
                         </div>
                     }
 
                 </div>
-
             </div>
 
         </div>

@@ -43,16 +43,16 @@ public class CouponService : ICouponService
         };
     }
 
-    public async Task<CouponDto?> GetByIdAsync(int id)
-    {
-        var coupon = await _context.Coupons
-            .AsNoTracking()
-            .Include(c => c.CouponProducts)
-            .Include(c => c.CouponCategories)
-            .FirstOrDefaultAsync(c => c.Id == id);
+public async Task<CouponDto?> GetByPublicIdAsync(Guid publicId)
+{
+    var coupon = await _context.Coupons
+        .AsNoTracking()
+        .Include(c => c.CouponProducts)
+        .Include(c => c.CouponCategories)
+        .FirstOrDefaultAsync(c => c.PublicId == publicId);
 
-        return coupon is null ? null : MapToDto(coupon);
-    }
+    return coupon is null ? null : MapToDto(coupon);
+}
 
     public async Task<CouponDto> CreateAsync(AdminCreateCouponDto dto)
     {
@@ -91,51 +91,81 @@ public class CouponService : ICouponService
         return MapToDto(coupon);
     }
 
-    public async Task<CouponDto?> UpdateAsync(int id, AdminUpdateCouponDto dto)
-    {
-        var coupon = await _context.Coupons
-            .Include(c => c.CouponProducts)
-            .Include(c => c.CouponCategories)
-            .FirstOrDefaultAsync(c => c.Id == id);
+    public async Task<CouponDto?> UpdateByPublicIdAsync(
+    Guid publicId,
+    AdminUpdateCouponDto dto)
+{
+    var coupon = await _context.Coupons
+        .Include(c => c.CouponProducts)
+        .Include(c => c.CouponCategories)
+        .FirstOrDefaultAsync(c => c.PublicId == publicId);
 
-        if (coupon is null) return null;
+    if (coupon is null)
+        return null;
 
-        ValidateCouponRules(dto.DiscountType, dto.DiscountValue, dto.Scope,
-            dto.ProductIds, dto.CategoryIds, dto.StartDate, dto.EndDate);
+    ValidateCouponRules(
+        dto.DiscountType,
+        dto.DiscountValue,
+        dto.Scope,
+        dto.ProductIds,
+        dto.CategoryIds,
+        dto.StartDate,
+        dto.EndDate);
 
-        coupon.Description = dto.Description;
-        coupon.DiscountType = dto.DiscountType;
-        coupon.DiscountValue = dto.DiscountValue;
-        coupon.MaxDiscountAmount = dto.MaxDiscountAmount;
-        coupon.Scope = dto.Scope;
-        coupon.MinimumOrderAmount = dto.MinimumOrderAmount;
-        coupon.UsageLimitTotal = dto.UsageLimitTotal;
-        coupon.UsageLimitPerUser = dto.UsageLimitPerUser;
-        coupon.StartDate = NormalizeToUtc(dto.StartDate);
-        coupon.EndDate = NormalizeToUtc(dto.EndDate);
-        coupon.IsActive = dto.IsActive;
+    coupon.Description = dto.Description;
+    coupon.DiscountType = dto.DiscountType;
+    coupon.DiscountValue = dto.DiscountValue;
+    coupon.MaxDiscountAmount = dto.MaxDiscountAmount;
+    coupon.Scope = dto.Scope;
+    coupon.MinimumOrderAmount = dto.MinimumOrderAmount;
+    coupon.UsageLimitTotal = dto.UsageLimitTotal;
+    coupon.UsageLimitPerUser = dto.UsageLimitPerUser;
+    coupon.StartDate = NormalizeToUtc(dto.StartDate);
+    coupon.EndDate = NormalizeToUtc(dto.EndDate);
+    coupon.IsActive = dto.IsActive;
 
-        _context.CouponProducts.RemoveRange(coupon.CouponProducts);
-        _context.CouponCategories.RemoveRange(coupon.CouponCategories);
-        coupon.CouponProducts = dto.ProductIds.Distinct()
-            .Select(pid => new CouponProduct { CouponId = id, ProductId = pid }).ToList();
-        coupon.CouponCategories = dto.CategoryIds.Distinct()
-            .Select(cid => new CouponCategory { CouponId = id, CategoryId = cid }).ToList();
+    // Remove existing relationships.
+    _context.CouponProducts.RemoveRange(coupon.CouponProducts);
+    _context.CouponCategories.RemoveRange(coupon.CouponCategories);
 
-        await _context.SaveChangesAsync();
+    // Keep using the numeric database primary key for foreign keys.
+    coupon.CouponProducts = dto.ProductIds
+        .Distinct()
+        .Select(productId => new CouponProduct
+        {
+            CouponId = coupon.Id,
+            ProductId = productId
+        })
+        .ToList();
 
-        return MapToDto(coupon);
-    }
+    coupon.CouponCategories = dto.CategoryIds
+        .Distinct()
+        .Select(categoryId => new CouponCategory
+        {
+            CouponId = coupon.Id,
+            CategoryId = categoryId
+        })
+        .ToList();
 
-    public async Task<bool> DeleteAsync(int id)
-    {
-        var coupon = await _context.Coupons.FindAsync(id);
-        if (coupon is null) return false;
+    await _context.SaveChangesAsync();
 
-        _context.Coupons.Remove(coupon);
-        await _context.SaveChangesAsync();
-        return true;
-    }
+    return MapToDto(coupon);
+}
+
+public async Task<bool> DeleteByPublicIdAsync(Guid publicId)
+{
+    var coupon = await _context.Coupons
+        .FirstOrDefaultAsync(c => c.PublicId == publicId);
+
+    if (coupon is null)
+        return false;
+
+    _context.Coupons.Remove(coupon);
+
+    await _context.SaveChangesAsync();
+
+    return true;
+}
 
     public async Task<CouponValidationResultDto> ValidateAsync(string code, int userId, Cart cart)
     {
@@ -298,23 +328,26 @@ public class CouponService : ICouponService
     private static CouponValidationResultDto Invalid(string message) =>
         new() { IsValid = false, ErrorMessage = message };
 
-    private static CouponDto MapToDto(Coupon c) => new()
-    {
-        Id = c.Id,
-        Code = c.Code,
-        Description = c.Description,
-        DiscountType = c.DiscountType.ToString(),
-        DiscountValue = c.DiscountValue,
-        MaxDiscountAmount = c.MaxDiscountAmount,
-        Scope = c.Scope.ToString(),
-        MinimumOrderAmount = c.MinimumOrderAmount,
-        UsageLimitTotal = c.UsageLimitTotal,
-        UsageLimitPerUser = c.UsageLimitPerUser,
-        TimesUsed = c.TimesUsed,
-        StartDate = c.StartDate,
-        EndDate = c.EndDate,
-        IsActive = c.IsActive,
-        ProductIds = c.CouponProducts.Select(cp => cp.ProductId).ToList(),
-        CategoryIds = c.CouponCategories.Select(cc => cc.CategoryId).ToList()
-    };
+private static CouponDto MapToDto(Coupon c) => new()
+{
+    Id = c.Id,
+    PublicId = c.PublicId,
+
+    Code = c.Code,
+    Description = c.Description,
+    DiscountType = c.DiscountType.ToString(),
+    DiscountValue = c.DiscountValue,
+    MaxDiscountAmount = c.MaxDiscountAmount,
+    Scope = c.Scope.ToString(),
+    MinimumOrderAmount = c.MinimumOrderAmount,
+    UsageLimitTotal = c.UsageLimitTotal,
+    UsageLimitPerUser = c.UsageLimitPerUser,
+    TimesUsed = c.TimesUsed,
+    StartDate = c.StartDate,
+    EndDate = c.EndDate,
+    IsActive = c.IsActive,
+
+    ProductIds = c.CouponProducts.Select(cp => cp.ProductId).ToList(),
+    CategoryIds = c.CouponCategories.Select(cc => cc.CategoryId).ToList()
+};
 }

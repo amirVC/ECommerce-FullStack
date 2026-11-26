@@ -10,23 +10,38 @@ namespace ECommerceAPI.Services;
 public class AdminReviewService : IAdminReviewService
 {
     private readonly AppDbContext _context;
-    public AdminReviewService(AppDbContext context) => _context = context;
 
-    public async Task<PagedResultDto<AdminReviewDto>> GetAllReviewsAsync(int page, int pageSize, string? status)
+    public AdminReviewService(AppDbContext context)
     {
-        var query = _context.Reviews.AsNoTracking().AsQueryable();
+        _context = context;
+    }
 
-        if (!string.IsNullOrEmpty(status) && Enum.TryParse<ReviewStatus>(status, true, out var parsed))
+    public async Task<PagedResultDto<AdminReviewDto>> GetAllReviewsAsync(
+        int page,
+        int pageSize,
+        string? status)
+    {
+        var query = _context.Reviews
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrEmpty(status) &&
+            Enum.TryParse<ReviewStatus>(status, true, out var parsed))
+        {
             query = query.Where(r => r.Status == parsed);
+        }
 
         query = query.OrderByDescending(r => r.CreatedAt);
 
         var total = await query.CountAsync();
+
         var items = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(r => new AdminReviewDto
             {
+                PublicId = r.PublicId,
+
                 Id = r.Id,
                 ProductId = r.ProductId,
                 ProductName = r.Product.Name,
@@ -42,23 +57,39 @@ public class AdminReviewService : IAdminReviewService
             })
             .ToListAsync();
 
-        return new PagedResultDto<AdminReviewDto> { Items = items, CurrentPage = page, PageSize = pageSize, TotalCount = total };
+        return new PagedResultDto<AdminReviewDto>
+        {
+            Items = items,
+            CurrentPage = page,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
-    public async Task<AdminReviewDto> UpdateStatusAsync(int reviewId, string status)
+    public async Task<AdminReviewDto> UpdateStatusAsync(
+        Guid publicId,
+        string status)
     {
-        var review = await _context.Reviews.Include(r => r.User).Include(r => r.Product)
-            .FirstOrDefaultAsync(r => r.Id == reviewId)
+        var review = await _context.Reviews
+            .Include(r => r.User)
+            .Include(r => r.Product)
+            .FirstOrDefaultAsync(r => r.PublicId == publicId)
             ?? throw new NotFoundException("Review not found.");
 
         if (!Enum.TryParse<ReviewStatus>(status, true, out var parsed))
-            throw new BadRequestException("Invalid status. Use 'Approved' or 'Hidden'.");
+        {
+            throw new BadRequestException(
+                "Invalid status. Use 'Approved' or 'Hidden'.");
+        }
 
         review.Status = parsed;
+
         await _context.SaveChangesAsync();
 
         return new AdminReviewDto
         {
+            PublicId = review.PublicId,
+
             Id = review.Id,
             ProductId = review.ProductId,
             ProductName = review.Product.Name,
@@ -74,11 +105,14 @@ public class AdminReviewService : IAdminReviewService
         };
     }
 
-    public async Task DeleteReviewAsync(int reviewId)
+    public async Task DeleteReviewAsync(Guid publicId)
     {
-        var review = await _context.Reviews.FindAsync(reviewId)
+        var review = await _context.Reviews
+            .FirstOrDefaultAsync(r => r.PublicId == publicId)
             ?? throw new NotFoundException("Review not found.");
+
         _context.Reviews.Remove(review);
+
         await _context.SaveChangesAsync();
     }
 }

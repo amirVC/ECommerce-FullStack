@@ -10,23 +10,16 @@
     <div class="card border-danger shadow">
 
         <div class="card-header bg-danger text-white">
-
             <h3 class="mb-0">
                 ⚠ Delete User
             </h3>
-
         </div>
 
         <div class="card-body">
 
             <div class="alert alert-warning">
-
-                <strong>
-                    Warning!
-                </strong>
-
+                <strong>Warning!</strong>
                 This action cannot be undone.
-
             </div>
 
             <dl class="row">
@@ -56,6 +49,14 @@
                 </dd>
 
                 <dt class="col-sm-3">
+                    Public ID
+                </dt>
+
+                <dd class="col-sm-9">
+                    @Model.PublicId
+                </dd>
+
+                <dt class="col-sm-3">
                     Orders
                 </dt>
 
@@ -66,27 +67,21 @@
             </dl>
 
             <form asp-action="Delete"
-                  asp-route-id="@Model.Id"
+                  asp-route-publicId="@Model.PublicId"
                   method="post">
 
                 <a asp-action="Index"
                    class="btn btn-secondary">
-
                     Cancel
-
                 </a>
 
                 <button type="submit"
                         class="btn btn-danger">
-
                     🗑 Delete User
-
                 </button>
 
             </form>
 
         </div>
-
     </div>
-
 </div>

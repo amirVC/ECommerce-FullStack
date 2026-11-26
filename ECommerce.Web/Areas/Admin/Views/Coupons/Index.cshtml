@@ -105,10 +105,16 @@
                         }
                     </td>
                     <td>
-                        <a asp-action="Edit" asp-route-id="@coupon.Id" class="btn btn-warning btn-sm">
-                            ✏️ Edit
-                        </a>
-                        <form asp-action="Delete" asp-route-id="@coupon.Id" method="post" class="d-inline">
+                        <a asp-action="Edit"
+   asp-route-publicId="@coupon.PublicId"
+   class="btn btn-warning btn-sm">
+    ✏️ Edit
+</a>
+                       <form asp-action="Delete"
+      asp-route-publicId="@coupon.PublicId"
+      method="post"
+      class="d-inline">
+    @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-danger btn-sm"
                                     onclick="return confirm('Delete coupon &quot;@coupon.Code&quot;? This cannot be undone.');">
                                 🗑 Delete

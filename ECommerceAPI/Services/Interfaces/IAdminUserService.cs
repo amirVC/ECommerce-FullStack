@@ -6,9 +6,9 @@ public interface IAdminUserService
 {
     Task<List<AdminUserDto>> GetAllAsync();
 
-    Task<AdminUserDetailsDto?> GetByIdAsync(int id);
+    Task<AdminUserDetailsDto?> GetByPublicIdAsync(Guid publicId);
 
-    Task UpdateRoleAsync(int id, UpdateUserRoleDto dto);
+    Task UpdateRoleAsync(Guid publicId, UpdateUserRoleDto dto);
 
-    Task DeleteAsync(int id);
+    Task DeleteAsync(Guid publicId);
 }

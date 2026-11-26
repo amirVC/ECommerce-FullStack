@@ -8,17 +8,17 @@ public interface ICampaignService
     Task<List<CampaignDto>> GetAllAsync();
 
     Task<CampaignDto?> GetByIdAsync(int id);
-
     Task<CampaignDto> CreateAsync(AdminCreateCampaignDto dto);
-
-    Task<CampaignDto?> UpdateAsync(
-        int id,
-        AdminUpdateCampaignDto dto);
-
+    Task<CampaignDto?> UpdateAsync(int id, AdminUpdateCampaignDto dto);
     Task<bool> DeleteAsync(int id);
 
-    Task<CampaignDto?> GetActiveCampaignForProductAsync(
-        int productId);
+    Task<CampaignDto?> GetByPublicIdAsync(Guid publicId);
+    Task<CampaignDto?> UpdateByPublicIdAsync(
+        Guid publicId,
+        AdminUpdateCampaignDto dto);
+    Task<bool> DeleteByPublicIdAsync(Guid publicId);
+
+    Task<CampaignDto?> GetActiveCampaignForProductAsync(int productId);
 
     Task<decimal> CalculateDiscountAsync(
         Product product,

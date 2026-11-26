@@ -21,14 +21,13 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var users = await _userService.GetAllAsync();
-
         return Ok(users);
     }
 
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    [HttpGet("{publicId:guid}")]
+    public async Task<IActionResult> GetByPublicId(Guid publicId)
     {
-        var user = await _userService.GetByIdAsync(id);
+        var user = await _userService.GetByPublicIdAsync(publicId);
 
         if (user == null)
             return NotFound();
@@ -36,21 +35,19 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
-    [HttpPut("{id}/role")]
+    [HttpPut("{publicId:guid}/role")]
     public async Task<IActionResult> UpdateRole(
-    int id,
-    UpdateUserRoleDto dto)
+        Guid publicId,
+        [FromBody] UpdateUserRoleDto dto)
     {
-        await _userService.UpdateRoleAsync(id, dto);
-
+        await _userService.UpdateRoleAsync(publicId, dto);
         return NoContent();
     }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
+    [HttpDelete("{publicId:guid}")]
+    public async Task<IActionResult> Delete(Guid publicId)
     {
-        await _userService.DeleteAsync(id);
-
+        await _userService.DeleteAsync(publicId);
         return NoContent();
     }
 }

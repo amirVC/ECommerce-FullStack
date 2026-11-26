@@ -21,9 +21,10 @@ public class UsersController : Controller
         return View(users);
     }
 
-    public async Task<IActionResult> Details(int id)
+    [HttpGet("{publicId:guid}")]
+    public async Task<IActionResult> Details(Guid publicId)
     {
-        var user = await _userService.GetByIdAsync(id);
+        var user = await _userService.GetByPublicIdAsync(publicId);
 
         if (user == null)
             return NotFound();
@@ -33,17 +34,20 @@ public class UsersController : Controller
 
     [HttpPost]
     public async Task<IActionResult> UpdateRole(
-    int id,
-    UpdateUserRoleDto dto)
+        Guid publicId,
+        UpdateUserRoleDto dto)
     {
-        await _userService.UpdateRoleAsync(id, dto);
+        await _userService.UpdateRoleAsync(publicId, dto);
 
-        return RedirectToAction(nameof(Details), new { id });
+        return RedirectToAction(
+            nameof(Details),
+            new { publicId });
     }
 
-    public async Task<IActionResult> Delete(int id)
+    [HttpGet]
+    public async Task<IActionResult> Delete(Guid publicId)
     {
-        var user = await _userService.GetByIdAsync(id);
+        var user = await _userService.GetByPublicIdAsync(publicId);
 
         if (user == null)
             return NotFound();
@@ -52,11 +56,12 @@ public class UsersController : Controller
     }
 
     [HttpPost, ActionName("Delete")]
-    public async Task<IActionResult> DeleteConfirmed(int id)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(Guid publicId)
     {
         try
         {
-            await _userService.DeleteAsync(id);
+            await _userService.DeleteAsync(publicId);
 
             TempData["Success"] = "User deleted successfully.";
 
@@ -66,7 +71,9 @@ public class UsersController : Controller
         {
             TempData["Error"] = ex.Message;
 
-            return RedirectToAction(nameof(Delete), new { id });
+            return RedirectToAction(
+                nameof(Delete),
+                new { publicId });
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using ECommerce.Web.DTOs;
+﻿
+using ECommerce.Web.DTOs;
 
 namespace ECommerce.Web.Interfaces;
 
@@ -6,13 +7,13 @@ public interface IAdminCampaignService
 {
     Task<List<CampaignDto>> GetAllAsync();
 
-    Task<CampaignDto?> GetByIdAsync(int id);
+    Task<CampaignDto?> GetByPublicIdAsync(Guid publicId);
 
     Task<CampaignDto> CreateAsync(AdminCreateCampaignDto dto);
 
-    Task<CampaignDto?> UpdateAsync(
-        int id,
+    Task<CampaignDto?> UpdateByPublicIdAsync(
+        Guid publicId,
         AdminUpdateCampaignDto dto);
 
-    Task DeleteAsync(int id);
+    Task DeleteByPublicIdAsync(Guid publicId);
 }

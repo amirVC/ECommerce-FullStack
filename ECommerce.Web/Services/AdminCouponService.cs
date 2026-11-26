@@ -28,11 +28,11 @@ public class AdminCouponService : ApiServiceBase, IAdminCouponService
                ?? new();
     }
 
-    public async Task<CouponDto?> GetByIdAsync(int id)
+    public async Task<CouponDto?> GetByPublicIdAsync(Guid publicId)
     {
         var client = CreateClient();
 
-        var response = await client.GetAsync($"api/admin/coupons/{id}");
+        var response = await client.GetAsync($"api/admin/coupons/{publicId}");
 
         if (!response.IsSuccessStatusCode)
             return null;
@@ -60,7 +60,7 @@ public class AdminCouponService : ApiServiceBase, IAdminCouponService
         return (await DeserializeAsync<CouponDto>(response))!;
     }
 
-    public async Task<CouponDto?> UpdateAsync(int id, AdminUpdateCouponDto dto)
+    public async Task<CouponDto?> UpdateByPublicIdAsync(Guid publicId, AdminUpdateCouponDto dto)
     {
         var client = CreateClient();
 
@@ -69,7 +69,7 @@ public class AdminCouponService : ApiServiceBase, IAdminCouponService
             Encoding.UTF8,
             "application/json");
 
-        var response = await client.PutAsync($"api/admin/coupons/{id}", content);
+        var response = await client.PutAsync($"api/admin/coupons/{publicId}", content);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -80,12 +80,13 @@ public class AdminCouponService : ApiServiceBase, IAdminCouponService
         return await DeserializeAsync<CouponDto>(response);
     }
 
-    public async Task DeleteAsync(int id)
-    {
-        var client = CreateClient();
+public async Task DeleteByPublicIdAsync(Guid publicId)
+{
+    var client = CreateClient();
 
-        var response = await client.DeleteAsync($"api/admin/coupons/{id}");
+    var response = await client.DeleteAsync(
+        $"api/admin/coupons/{publicId}");
 
-        response.EnsureSuccessStatusCode();
-    }
+    response.EnsureSuccessStatusCode();
+}
 }

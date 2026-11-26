@@ -1,11 +1,13 @@
 ﻿using ECommerce.Web.DTOs;
 using ECommerce.Web.Interfaces;
 using ECommerce.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerce.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
+[Authorize(Roles = "Admin")]
 public class CouponsController : Controller
 {
     private readonly IAdminCouponService _couponService;
@@ -32,6 +34,7 @@ public class CouponsController : Controller
         return View(result.Items);
     }
 
+    [HttpGet]
     public async Task<IActionResult> Create()
     {
         var model = new AdminCreateCouponViewModel
@@ -44,40 +47,55 @@ public class CouponsController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AdminCreateCouponViewModel model)
     {
         if (!ModelState.IsValid)
         {
             model.Categories = await _categoryService.GetAllAsync();
             model.Products = await _productService.GetAllAsync();
+
             return View(model);
         }
 
         try
         {
             await _couponService.CreateAsync(model.Coupon);
+
             TempData["SuccessMessage"] = "Coupon created successfully.";
+
             return RedirectToAction(nameof(Index));
         }
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
+
             model.Categories = await _categoryService.GetAllAsync();
             model.Products = await _productService.GetAllAsync();
+
             return View(model);
         }
     }
 
-    public async Task<IActionResult> Edit(int id)
+    // GET: /Admin/Coupons/Edit/{publicId}
+    [HttpGet("Admin/Coupons/Edit/{publicId:guid}")]
+    public async Task<IActionResult> Edit(Guid publicId)
     {
-        var coupon = await _couponService.GetByIdAsync(id);
-        if (coupon == null) return NotFound();
+        if (publicId == Guid.Empty)
+            return NotFound();
+
+        var coupon = await _couponService.GetByPublicIdAsync(publicId);
+
+        if (coupon == null)
+            return NotFound();
 
         var model = new AdminEditCouponViewModel
         {
             Id = coupon.Id,
+            PublicId = coupon.PublicId,
             Code = coupon.Code,
             TimesUsed = coupon.TimesUsed,
+
             Coupon = new AdminUpdateCouponDto
             {
                 Description = coupon.Description,
@@ -94,6 +112,7 @@ public class CouponsController : Controller
                 ProductIds = coupon.ProductIds,
                 CategoryIds = coupon.CategoryIds
             },
+
             Categories = await _categoryService.GetAllAsync(),
             Products = await _productService.GetAllAsync()
         };
@@ -101,37 +120,57 @@ public class CouponsController : Controller
         return View(model);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Edit(int id, AdminEditCouponViewModel model)
+    // POST: /Admin/Coupons/Edit/{publicId}
+    [HttpPost("Admin/Coupons/Edit/{publicId:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(
+        Guid publicId,
+        AdminEditCouponViewModel model)
     {
+        if (publicId == Guid.Empty)
+            return NotFound();
+
         if (!ModelState.IsValid)
         {
-            model.Id = id;
+            model.PublicId = publicId;
             model.Categories = await _categoryService.GetAllAsync();
             model.Products = await _productService.GetAllAsync();
+
             return View(model);
         }
 
         try
         {
-            await _couponService.UpdateAsync(id, model.Coupon);
+            var updated = await _couponService.UpdateByPublicIdAsync(
+                publicId,
+                model.Coupon);
+
+            if (updated == null)
+                return NotFound();
+
             TempData["SuccessMessage"] = "Coupon updated successfully.";
-            return RedirectToAction(nameof(Edit), new { id });
+
+            return RedirectToAction(
+                nameof(Edit),
+                new { publicId });
         }
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            model.Id = id;
+
+            model.PublicId = publicId;
             model.Categories = await _categoryService.GetAllAsync();
             model.Products = await _productService.GetAllAsync();
+
             return View(model);
         }
     }
+[HttpPost("Admin/Coupons/Delete/{publicId:guid}")]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> Delete(Guid publicId)
+{
+    await _couponService.DeleteByPublicIdAsync(publicId);
 
-    [HttpPost]
-    public async Task<IActionResult> Delete(int id)
-    {
-        await _couponService.DeleteAsync(id);
-        return RedirectToAction(nameof(Index));
-    }
+    return RedirectToAction(nameof(Index));
+}
 }
