@@ -17,8 +17,8 @@ public class AdminAuditLogService : IAdminAuditLogService
         int page = 1,
         int pageSize = 20,
         string? logAction = null,
-        string? entityName = null,
-        int? userId = null,
+        string? entityType = null,
+        Guid? actorPublicId = null,
         DateTime? fromDate = null,
         DateTime? toDate = null)
     {
@@ -31,11 +31,11 @@ public class AdminAuditLogService : IAdminAuditLogService
         if (!string.IsNullOrWhiteSpace(logAction))
             query.Add($"action={Uri.EscapeDataString(logAction)}");
 
-        if (!string.IsNullOrWhiteSpace(entityName))
-            query.Add($"entityName={Uri.EscapeDataString(entityName)}");
+        if (!string.IsNullOrWhiteSpace(entityType))
+            query.Add($"entityType={Uri.EscapeDataString(entityType)}");
 
-        if (userId.HasValue)
-            query.Add($"userId={userId.Value}");
+        if (actorPublicId.HasValue)
+            query.Add($"actorPublicId={actorPublicId.Value}");
 
         if (fromDate.HasValue)
             query.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");

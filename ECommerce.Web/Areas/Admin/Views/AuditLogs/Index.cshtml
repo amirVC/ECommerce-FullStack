@@ -4,6 +4,34 @@
     ViewData["Title"] = "Audit Logs";
 }
 
+@functions {
+    static string SeverityClass(string? s) => s switch
+    {
+        "Error"    => "bg-danger",
+        "Security" => "bg-warning text-dark",
+        "Warning"  => "bg-info text-dark",
+        _          => "bg-secondary"
+    };
+
+    static string Short(Guid id) => id.ToString("N")[..8];
+
+    static string Pretty(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return string.Empty;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return System.Text.Json.JsonSerializer.Serialize(
+                doc.RootElement,
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        }
+        catch
+        {
+            return json;
+        }
+    }
+}
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>🧾 Audit Logs</h2>
 </div>
@@ -14,12 +42,12 @@
                class="form-control" placeholder="Action (e.g. LoginFailed)" />
     </div>
     <div class="col-md-2">
-        <input type="text" name="entityName" value="@ViewBag.EntityName"
+        <input type="text" name="entityType" value="@ViewBag.EntityType"
                class="form-control" placeholder="Entity (e.g. Order)" />
     </div>
     <div class="col-md-2">
-        <input type="number" name="userId" value="@ViewBag.UserId"
-               class="form-control" placeholder="User Id" />
+        <input type="text" name="actorPublicId" value="@ViewBag.ActorPublicId"
+               class="form-control" placeholder="User PublicId (GUID)" />
     </div>
     <div class="col-md-2">
         <input type="date" name="fromDate" value="@ViewBag.FromDate"
@@ -40,43 +68,87 @@
         <tr>
             <th>Time (UTC)</th>
             <th>User</th>
+            <th>Severity</th>
             <th>Action</th>
             <th>Entity</th>
-            <th>Details</th>
+            <th>Message</th>
             <th>IP Address</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
         @if (!Model.Any())
         {
             <tr>
-                <td colspan="6" class="text-center text-muted py-4">No audit log entries found.</td>
+                <td colspan="8" class="text-center text-muted py-4">No audit log entries found.</td>
             </tr>
         }
         else
         {
             @foreach (var log in Model)
             {
+                var hasDiff = !string.IsNullOrWhiteSpace(log.OldValues)
+                              || !string.IsNullOrWhiteSpace(log.NewValues);
+                var collapseId = "diff-" + log.PublicId.ToString("N");
+
                 <tr>
                     <td class="small">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
                     <td>
-                        @(log.UserEmail ?? "—")
-                        @if (log.UserId.HasValue)
+                        @(log.ActorEmail ?? "—")
+                        @if (!string.IsNullOrEmpty(log.ActorRole))
                         {
-                            <div class="text-muted small">#@log.UserId</div>
+                            <span class="text-muted small">(@log.ActorRole)</span>
                         }
+                        @if (log.ActorPublicId.HasValue)
+                        {
+                            <div class="text-muted small" title="@log.ActorPublicId">
+                                @Short(log.ActorPublicId.Value)…
+                            </div>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge @SeverityClass(log.Severity)">@log.Severity</span>
                     </td>
                     <td><span class="badge bg-secondary">@log.Action</span></td>
                     <td class="small">
-                        @log.EntityName
-                        @if (!string.IsNullOrWhiteSpace(log.EntityId))
+                        @log.EntityType
+                        @if (log.EntityPublicId.HasValue)
                         {
-                            <text> #@log.EntityId</text>
+                            <div class="text-muted" title="@log.EntityPublicId">
+                                @Short(log.EntityPublicId.Value)…
+                            </div>
                         }
                     </td>
-                    <td class="small">@log.Details</td>
+                    <td class="small">@log.Message</td>
                     <td class="small text-muted">@log.IpAddress</td>
+                    <td>
+                        @if (hasDiff)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#@collapseId">
+                                Diff
+                            </button>
+                        }
+                    </td>
                 </tr>
+
+                @if (hasDiff)
+                {
+                    <tr class="collapse" id="@collapseId">
+                        <td colspan="8" class="bg-light">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="fw-bold small mb-1">Old values</div>
+                                    <pre class="small mb-0">@Pretty(log.OldValues)</pre>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="fw-bold small mb-1">New values</div>
+                                    <pre class="small mb-0">@Pretty(log.NewValues)</pre>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
             }
         }
     </tbody>
@@ -93,8 +165,8 @@
                        asp-action="Index"
                        asp-route-page="@i"
                        asp-route-logAction="@ViewBag.LogAction"
-                       asp-route-entityName="@ViewBag.EntityName"
-                       asp-route-userId="@ViewBag.UserId"
+                       asp-route-entityType="@ViewBag.EntityType"
+                       asp-route-actorPublicId="@ViewBag.ActorPublicId"
                        asp-route-fromDate="@ViewBag.FromDate"
                        asp-route-toDate="@ViewBag.ToDate">@i</a>
                 </li>

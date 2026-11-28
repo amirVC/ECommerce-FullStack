@@ -3,7 +3,6 @@ namespace ECommerceAPI.DTOs;
 
 public class AdminOrderDetailsDto
 {
-    public int Id { get; set; }
 
     public Guid PublicId { get; set; }
 

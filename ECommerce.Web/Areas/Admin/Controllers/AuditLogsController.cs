@@ -16,21 +16,20 @@ public class AuditLogsController : Controller
     public async Task<IActionResult> Index(
         int page = 1,
         string? logAction = null,
-        string? entityName = null,
-        int? userId = null,
+        string? entityType = null,
+        Guid? actorPublicId = null,
         DateTime? fromDate = null,
         DateTime? toDate = null)
     {
         var result = await _auditLogService.GetAllAsync(
-            page, 20, logAction, entityName, userId, fromDate, toDate);
+            page, 20, logAction, entityType, actorPublicId, fromDate, toDate);
 
         ViewBag.CurrentPage = result.CurrentPage;
         ViewBag.TotalPages = result.TotalPages;
 
-        // Carried through to pagination links and re-populated filter inputs
-        ViewBag.logAction = logAction;
-        ViewBag.EntityName = entityName;
-        ViewBag.UserId = userId;
+        ViewBag.LogAction = logAction;
+        ViewBag.EntityType = entityType;
+        ViewBag.ActorPublicId = actorPublicId;
         ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
         ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
 

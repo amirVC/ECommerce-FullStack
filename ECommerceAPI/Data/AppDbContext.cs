@@ -532,31 +532,31 @@ namespace ECommerceAPI.Data
 
 
 
-            modelBuilder.Entity<AuditLog>(entity =>
-            {
-                entity.HasIndex(a => a.CreatedAt);
-                entity.HasIndex(a => a.UserId);
-                entity.HasIndex(a => new { a.EntityName, a.EntityId });
+modelBuilder.Entity<AuditLog>(entity =>
+{
+    entity.HasIndex(a => a.PublicId).IsUnique();
+    entity.Property(a => a.PublicId).HasDefaultValueSql("gen_random_uuid()");
 
-                entity.Property(a => a.Action)
-                    .HasMaxLength(100)
-                    .IsRequired();
+    entity.HasIndex(a => a.CreatedAt).IsDescending();
+    entity.HasIndex(a => a.ActorPublicId);
+    entity.HasIndex(a => new { a.EntityType, a.EntityPublicId });
+    entity.HasIndex(a => a.Action);
+    entity.HasIndex(a => a.Severity);
 
-                entity.Property(a => a.EntityName)
-                    .HasMaxLength(100);
-
-                entity.Property(a => a.EntityId)
-                    .HasMaxLength(100);
-
-                entity.Property(a => a.UserEmail)
-                    .HasMaxLength(256);
-
-                entity.Property(a => a.IpAddress)
-                    .HasMaxLength(64);
-
-                entity.Property(a => a.Details)
-                    .HasMaxLength(1000);
-            });
+    entity.Property(a => a.Action).HasMaxLength(100).IsRequired();
+    entity.Property(a => a.Severity).HasConversion<string>().HasMaxLength(20);
+    entity.Property(a => a.EntityType).HasMaxLength(100);
+    entity.Property(a => a.ActorEmail).HasMaxLength(256);
+    entity.Property(a => a.ActorRole).HasMaxLength(50);
+    entity.Property(a => a.IpAddress).HasMaxLength(64);
+    entity.Property(a => a.UserAgent).HasMaxLength(256);
+    entity.Property(a => a.TraceId).HasMaxLength(64);
+    entity.Property(a => a.RequestPath).HasMaxLength(300);
+    entity.Property(a => a.HttpMethod).HasMaxLength(10);
+    entity.Property(a => a.Message).HasMaxLength(500);
+    entity.Property(a => a.OldValues).HasColumnType("jsonb");
+    entity.Property(a => a.NewValues).HasColumnType("jsonb");
+});
         }
     }
 }

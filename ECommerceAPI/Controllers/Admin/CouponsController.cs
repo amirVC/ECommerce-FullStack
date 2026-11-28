@@ -1,4 +1,5 @@
 ﻿using ECommerceAPI.DTOs;
+using ECommerceAPI.Models;
 using ECommerceAPI.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,9 +49,11 @@ public class CouponsController : ControllerBase
 
         await _auditLogService.LogAsync(
             action: "CouponCreated",
-            entityName: "Coupon",
-            entityId: created.PublicId.ToString(),
-            details: $"Coupon \"{created.Code}\" created.");
+            severity: AuditSeverity.Info,
+            entityType: "Coupon",
+            entityPublicId: created.PublicId,
+            message: $"Coupon \"{created.Code}\" created.",
+            newValues: created);
 
         return CreatedAtAction(
             nameof(GetByPublicId),
@@ -64,18 +67,22 @@ public class CouponsController : ControllerBase
         Guid publicId,
         [FromBody] AdminUpdateCouponDto dto)
     {
-        var updated = await _couponService.UpdateByPublicIdAsync(
-            publicId,
-            dto);
+        // Snapshot before the update so the log can show old vs new values.
+        var before = await _couponService.GetByPublicIdAsync(publicId);
+
+        var updated = await _couponService.UpdateByPublicIdAsync(publicId, dto);
 
         if (updated is null)
             return NotFound("Coupon not found.");
 
         await _auditLogService.LogAsync(
             action: "CouponUpdated",
-            entityName: "Coupon",
-            entityId: publicId.ToString(),
-            details: $"Coupon \"{updated.Code}\" updated.");
+            severity: AuditSeverity.Info,
+            entityType: "Coupon",
+            entityPublicId: publicId,
+            message: $"Coupon \"{updated.Code}\" updated.",
+            oldValues: before,
+            newValues: updated);
 
         return Ok(updated);
     }
@@ -84,6 +91,8 @@ public class CouponsController : ControllerBase
     [HttpDelete("{publicId:guid}")]
     public async Task<IActionResult> Delete(Guid publicId)
     {
+        var before = await _couponService.GetByPublicIdAsync(publicId);
+
         var deleted = await _couponService.DeleteByPublicIdAsync(publicId);
 
         if (!deleted)
@@ -91,9 +100,13 @@ public class CouponsController : ControllerBase
 
         await _auditLogService.LogAsync(
             action: "CouponDeleted",
-            entityName: "Coupon",
-            entityId: publicId.ToString(),
-            details: $"Coupon with PublicId {publicId} deleted.");
+            severity: AuditSeverity.Warning,
+            entityType: "Coupon",
+            entityPublicId: publicId,
+            message: before is null
+                ? "Coupon deleted."
+                : $"Coupon \"{before.Code}\" deleted.",
+            oldValues: before);
 
         return NoContent();
     }

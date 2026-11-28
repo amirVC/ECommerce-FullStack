@@ -1,6 +1,7 @@
 ﻿using ECommerceAPI.Data;
 using ECommerceAPI.DTOs;
 using ECommerceAPI.Exceptions;
+using ECommerceAPI.Models;
 using ECommerceAPI.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,15 +11,18 @@ public class AdminOrderService : IAdminOrderService
 {
     private readonly AppDbContext _context;
     private readonly IEmailService _emailService;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<AdminOrderService> _logger;
 
     public AdminOrderService(
         AppDbContext context,
         IEmailService emailService,
+        IAuditLogService auditLogService,
         ILogger<AdminOrderService> logger)
     {
         _context = context;
         _emailService = emailService;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -38,7 +42,6 @@ public class AdminOrderService : IAdminOrderService
             .Take(pageSize)
             .Select(o => new AdminOrderDto
             {
-                Id = o.Id,
                 PublicId = o.PublicId,
                 CustomerName = o.User.FullName,
                 ItemCount = o.OrderItems.Count,
@@ -58,7 +61,6 @@ public class AdminOrderService : IAdminOrderService
         };
     }
 
-
     public async Task<AdminOrderDetailsDto?> GetByIdAsync(Guid publicId)
     {
         return await _context.Orders
@@ -66,7 +68,6 @@ public class AdminOrderService : IAdminOrderService
             .Where(o => o.PublicId == publicId)
             .Select(order => new AdminOrderDetailsDto
             {
-                Id = order.Id,
                 PublicId = order.PublicId,
                 CustomerName = order.FullName,
                 PhoneNumber = order.PhoneNumber,
@@ -93,10 +94,7 @@ public class AdminOrderService : IAdminOrderService
             .FirstOrDefaultAsync();
     }
 
-
-    public async Task UpdateStatusAsync(
-        Guid publicId,
-        AdminUpdateOrderStatusDto dto)
+    public async Task UpdateStatusAsync(Guid publicId, AdminUpdateOrderStatusDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Status))
             throw new BadRequestException("Order status is required.");
@@ -105,14 +103,11 @@ public class AdminOrderService : IAdminOrderService
 
         var validStatuses = new[]
         {
-        "Pending", "Processing", "Shipped", "Delivered", "Cancelled", "Refunded"
-    };
+            "Pending", "Processing", "Shipped", "Delivered", "Cancelled", "Refunded"
+        };
 
         var validStatus = validStatuses.FirstOrDefault(
-            s => string.Equals(
-                s,
-                newStatus,
-                StringComparison.OrdinalIgnoreCase));
+            s => string.Equals(s, newStatus, StringComparison.OrdinalIgnoreCase));
 
         if (validStatus == null)
             throw new BadRequestException(
@@ -127,10 +122,7 @@ public class AdminOrderService : IAdminOrderService
 
         var oldStatus = order.Status;
 
-        if (string.Equals(
-            oldStatus,
-            validStatus,
-            StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(oldStatus, validStatus, StringComparison.OrdinalIgnoreCase))
             return;
 
         order.Status = validStatus;
@@ -139,111 +131,79 @@ public class AdminOrderService : IAdminOrderService
 
         await _auditLogService.LogAsync(
             action: "OrderStatusUpdated",
-            entityName: "Order",
-            entityId: order.Id.ToString(),
-            details: $"Order #{order.Id} status changed from {oldStatus} to {validStatus}.");
+            severity: AuditSeverity.Info,
+            entityType: "Order",
+            entityPublicId: order.PublicId,
+            message: $"Order status changed from {oldStatus} to {validStatus}.",
+            oldValues: new { Status = oldStatus },
+            newValues: new { Status = validStatus });
+
+        var orderNumber = GetOrderNumber(order.PublicId);
 
         try
         {
-            if (order.User != null &&
-                !string.IsNullOrWhiteSpace(order.User.Email))
+            if (order.User != null && !string.IsNullOrWhiteSpace(order.User.Email))
             {
-                var subject = GetOrderStatusEmailSubject(
-                    order.Id,
-                    validStatus);
+                var subject = GetOrderStatusEmailSubject(orderNumber, validStatus);
 
                 var htmlBody = BuildOrderStatusEmail(
                     order.User.FullName,
-                    order.Id,
+                    orderNumber,
                     oldStatus,
                     validStatus,
                     order.TotalAmount);
 
-                await _emailService.SendAsync(
-                    order.User.Email,
-                    subject,
-                    htmlBody);
+                await _emailService.SendAsync(order.User.Email, subject, htmlBody);
 
                 _logger.LogInformation(
-                    "Order status email sent successfully. OrderId: {OrderId}, CustomerEmail: {Email}, OldStatus: {OldStatus}, NewStatus: {NewStatus}",
-                    order.Id,
-                    order.User.Email,
-                    oldStatus,
-                    validStatus);
+                    "Order status email sent. OrderPublicId: {OrderPublicId}, OldStatus: {OldStatus}, NewStatus: {NewStatus}",
+                    order.PublicId, oldStatus, validStatus);
             }
             else
             {
                 _logger.LogWarning(
-                    "Order status was updated but customer email is missing. OrderId: {OrderId}",
-                    order.Id);
+                    "Order status was updated but customer email is missing. OrderPublicId: {OrderPublicId}",
+                    order.PublicId);
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(
                 ex,
-                "Order status was updated but status email failed. OrderId: {OrderId}, OldStatus: {OldStatus}, NewStatus: {NewStatus}",
-                order.Id,
-                oldStatus,
-                validStatus);
+                "Order status was updated but status email failed. OrderPublicId: {OrderPublicId}, OldStatus: {OldStatus}, NewStatus: {NewStatus}",
+                order.PublicId, oldStatus, validStatus);
         }
     }
 
-    private readonly IAuditLogService _auditLogService;
+    // Customer-facing order reference derived from the PublicId (no numeric id exposed).
+    private static string GetOrderNumber(Guid publicId) =>
+        publicId.ToString("N")[..8].ToUpperInvariant();
 
-    public AdminOrderService(
-        AppDbContext context,
-        IEmailService emailService,
-        IAuditLogService auditLogService,
-        ILogger<AdminOrderService> logger)
-    {
-        _context = context;
-        _emailService = emailService;
-        _auditLogService = auditLogService;
-        _logger = logger;
-    }
-
-    private static string GetOrderStatusEmailSubject(
-        int orderId,
-        string status)
+    private static string GetOrderStatusEmailSubject(string orderNumber, string status)
     {
         return status switch
         {
-            "Pending" =>
-                $"Order #{orderId} received",
-
-            "Processing" =>
-                $"Order #{orderId} is being processed",
-
-            "Shipped" =>
-                $"Order #{orderId} has been shipped",
-
-            "Delivered" =>
-                $"Order #{orderId} has been delivered",
-
-            "Cancelled" =>
-                $"Order #{orderId} has been cancelled",
-
-            "Refunded" =>
-                $"Order #{orderId} has been refunded",
-
-            _ =>
-                $"Order #{orderId} status updated"
+            "Pending"    => $"Order #{orderNumber} received",
+            "Processing" => $"Order #{orderNumber} is being processed",
+            "Shipped"    => $"Order #{orderNumber} has been shipped",
+            "Delivered"  => $"Order #{orderNumber} has been delivered",
+            "Cancelled"  => $"Order #{orderNumber} has been cancelled",
+            "Refunded"   => $"Order #{orderNumber} has been refunded",
+            _            => $"Order #{orderNumber} status updated"
         };
     }
 
     private static string BuildOrderStatusEmail(
         string? customerName,
-        int orderId,
+        string orderNumber,
         string oldStatus,
         string newStatus,
         decimal totalAmount)
     {
         var safeName = System.Net.WebUtility.HtmlEncode(
-            string.IsNullOrWhiteSpace(customerName)
-                ? "Customer"
-                : customerName);
+            string.IsNullOrWhiteSpace(customerName) ? "Customer" : customerName);
 
+        var safeOrderNumber = System.Net.WebUtility.HtmlEncode(orderNumber);
         var safeOldStatus = System.Net.WebUtility.HtmlEncode(oldStatus);
         var safeNewStatus = System.Net.WebUtility.HtmlEncode(newStatus);
 
@@ -253,22 +213,16 @@ public class AdminOrderService : IAdminOrderService
         {
             "Pending" =>
                 "We have received your order and it is currently waiting to be processed.",
-
             "Processing" =>
                 "Your order is now being prepared. We will notify you when it has been shipped.",
-
             "Shipped" =>
                 "Good news! Your order has been shipped and is on its way to you.",
-
             "Delivered" =>
                 "Your order has been delivered. We hope you enjoy your purchase!",
-
             "Cancelled" =>
                 "Your order has been cancelled. If you did not request this cancellation, please contact our support team.",
-
             "Refunded" =>
                 "Your order has been refunded. Please allow your payment provider some time to process the refund.",
-
             _ =>
                 "The status of your order has been updated."
         };
@@ -297,7 +251,7 @@ public class AdminOrderService : IAdminOrderService
                 <div style="padding:32px;">
 
                     <h2 style="margin-top:0;">
-                        Order #{orderId}
+                        Order #{safeOrderNumber}
                     </h2>
 
                     <p>

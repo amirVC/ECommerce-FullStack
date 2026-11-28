@@ -1,4 +1,5 @@
 ﻿using ECommerceAPI.DTOs;
+using ECommerceAPI.Models;
 using ECommerceAPI.QueryParameters;
 
 namespace ECommerceAPI.Services.Interfaces;
@@ -7,11 +8,16 @@ public interface IAuditLogService
 {
     Task LogAsync(
         string action,
-        string? entityName = null,
-        string? entityId = null,
-        string? details = null,
-        int? userId = null,
-        string? userEmail = null,
-        string? ipAddress = null);   
+        AuditSeverity severity = AuditSeverity.Info,
+        string? entityType = null,
+        Guid? entityPublicId = null,
+        string? message = null,
+        object? oldValues = null,
+        object? newValues = null,
+        Guid? actorPublicId = null,
+        string? actorEmail = null,
+        string? actorRole = null,
+        string? ipAddress = null);
+
     Task<PagedResultDto<AuditLogDto>> GetAllAsync(AuditLogQueryParameters query);
 }

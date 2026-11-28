@@ -21,7 +21,7 @@ namespace ECommerceAPI.Services
         private readonly IAuditLogService _auditLogService;
 
 
-        // ---- Login email OTP tuning ----
+
         private const int LoginOtpExpiryMinutes = 10;
         private const int LoginOtpMaxAttempts = 5;
         private const int LoginChallengeExpiryMinutes = 15;
@@ -39,9 +39,9 @@ namespace ECommerceAPI.Services
             _auditLogService = auditLogService;
             _logger = logger;
         }
-        // ================================================================
-        // Registration / Email confirmation (unchanged)
-        // ================================================================
+        
+      
+        
 
         public async Task<string?> Register(RegisterDto dto)
         {
@@ -116,7 +116,7 @@ catch (Exception ex)
 {
     _logger.LogError(ex, "Failed to send confirmation email to {Email}", user.Email);
 
-    // The account is saved, so don't fail the whole registration.
+   
     return "Your account was created, but we could not send the confirmation email. Please contact support or try again later.";
 }
 
@@ -191,9 +191,9 @@ return "Registration successful. Please check your email to confirm your account
             return true;
         }
 
-        // ================================================================
-        // Login (two steps for everyone: email OTP, then TOTP if enabled)
-        // ================================================================
+        
+      
+        
 
         public async Task<AuthResult> Login(LoginDto dto, string? ipAddress = null)
         {
@@ -203,29 +203,29 @@ return "Registration successful. Please check your email to confirm your account
             if (user == null)
                 return AuthResult.Fail();
 
-            // Already locked out — don't even check the password.
+        
             if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTime.UtcNow)
                 return AuthResult.Locked(user.LockoutEnd.Value);
 
             if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             {
                 await RegisterFailedLoginAsync(user);
-
-                await _auditLogService.LogAsync(
-                   action: "LoginFailed",
-                    details: "Invalid password.",
-                    entityName: "User",
-                    entityId: user.Id.ToString(),
-                    userId: user.Id,
-                    userEmail: user.Email,
-                    ipAddress: ipAddress);
+await _auditLogService.LogAsync(
+    action: "LoginFailed",
+    severity: AuditSeverity.Security,
+    entityType: "User",
+    entityPublicId: user.PublicId,
+    message: "Invalid password.",
+    actorPublicId: user.PublicId,
+    actorEmail: user.Email,
+    ipAddress: ipAddress);
 
                 return AuthResult.Fail();
             }
             if (!user.EmailConfirmed)
                 return AuthResult.Fail();
 
-            // Successful password check — clear any lockout state.
+         
             if (user.FailedLoginAttempts != 0 || user.LockoutEnd != null)
             {
                 user.FailedLoginAttempts = 0;
@@ -233,14 +233,14 @@ return "Registration successful. Please check your email to confirm your account
                 await _context.SaveChangesAsync();
             }
 
-            // Every user, TOTP or not, gets an emailed code as step 1.
+        
             await IssueLoginOtpAsync(user);
             var challengeToken = await IssueLoginChallengeAsync(user);
 
             return AuthResult.EmailOtpRequired(challengeToken, MaskEmail(user.Email));
         }
 
-        // Step 1: confirm the emailed code.
+       
         public async Task<AuthResult> VerifyLoginEmailOtp(ChallengeCodeDto dto, string? ipAddress = null)
         {
             if (string.IsNullOrWhiteSpace(dto.ChallengeToken) || string.IsNullOrWhiteSpace(dto.Code))
@@ -266,7 +266,7 @@ return "Registration successful. Please check your email to confirm your account
             user.LoginChallengeEmailVerified = true;
             await _context.SaveChangesAsync();
 
-            // TOTP accounts need a second step; the same challenge token carries over.
+         
             if (user.TwoFactorEnabled)
                 return AuthResult.TotpRequired(dto.ChallengeToken);
 
@@ -276,7 +276,7 @@ return "Registration successful. Please check your email to confirm your account
             return await IssueTokensAsync(user, ipAddress);
         }
 
-        // Step 2 (only for accounts with TOTP enabled): confirm the authenticator code.
+      
         public async Task<AuthResult> VerifyLoginTotp(ChallengeCodeDto dto, string? ipAddress = null)
         {
             if (string.IsNullOrWhiteSpace(dto.ChallengeToken) || string.IsNullOrWhiteSpace(dto.Code))
@@ -296,7 +296,7 @@ return "Registration successful. Please check your email to confirm your account
                 return AuthResult.Fail();
             }
 
-            // Can't skip straight to TOTP without completing the email step first.
+          
             if (!user.LoginChallengeEmailVerified)
                 return AuthResult.Fail();
 
@@ -328,8 +328,7 @@ return "Registration successful. Please check your email to confirm your account
 
             if (!stored.IsActive)
             {
-                // Reuse of an already-revoked/expired token is a signal that
-                // the token may have been stolen — revoke the whole chain.
+
                 if (stored.RevokedAt != null && stored.ReplacedByTokenHash != null)
                 {
                     await RevokeDescendantsAsync(stored);
@@ -337,7 +336,7 @@ return "Registration successful. Please check your email to confirm your account
                 return AuthResult.Fail();
             }
 
-            // Rotate: revoke this one, issue a brand new refresh token.
+      
             stored.RevokedAt = DateTime.UtcNow;
             stored.RevokedByIp = ipAddress;
 
@@ -412,13 +411,14 @@ return "Registration successful. Please check your email to confirm your account
                 user.LockoutEnd = DateTime.UtcNow.AddMinutes(lockoutMinutes);
                 user.FailedLoginAttempts = 0;
 
-                await _auditLogService.LogAsync(
-                    action: "AccountLockedOut",
-                    entityName: "User",
-                    entityId: user.Id.ToString(),
-                    details: $"Account locked out until {user.LockoutEnd:u} after too many failed login attempts.",
-                    userId: user.Id,
-                    userEmail: user.Email);
+await _auditLogService.LogAsync(
+    action: "AccountLockedOut",
+    severity: AuditSeverity.Security,
+    entityType: "User",
+    entityPublicId: user.PublicId,
+    message: $"Account locked out until {user.LockoutEnd:u} after too many failed login attempts.",
+    actorPublicId: user.PublicId,
+    actorEmail: user.Email);
             }
 
             await _context.SaveChangesAsync();
@@ -440,20 +440,21 @@ return "Registration successful. Please check your email to confirm your account
             });
 
             await _context.SaveChangesAsync();
-
-            await _auditLogService.LogAsync(
-                    action: "LoginSucceeded",
-                    entityName: "User",
-                    entityId: user.Id.ToString(),
-                    details: "User logged in successfully.",
-                    userId: user.Id,
-                    userEmail: user.Email,
-                    ipAddress: ipAddress);
+await _auditLogService.LogAsync(
+    action: "LoginSucceeded",
+    severity: AuditSeverity.Info,
+    entityType: "User",
+    entityPublicId: user.PublicId,
+    message: "User logged in successfully.",
+    actorPublicId: user.PublicId,
+    actorEmail: user.Email,
+    actorRole: user.Role,
+    ipAddress: ipAddress);
 
             return AuthResult.Ok(access, refreshRaw);
         }
 
-        // ---- Login challenge + email OTP helpers ----
+  
 
         private async Task<string> IssueLoginChallengeAsync(User user)
         {
@@ -503,8 +504,7 @@ return "Registration successful. Please check your email to confirm your account
             return Hash(code.Trim()) == user.LoginOtpCodeHash;
         }
 
-        // Validates the emailed code and consumes it (clears on success,
-        // counts the attempt on failure) so it can't be replayed or brute-forced.
+
         private async Task<bool> TryConsumeLoginOtpAsync(User user, string code)
         {
             if (!IsLoginOtpValid(user, code))
@@ -582,12 +582,8 @@ return "Registration successful. Please check your email to confirm your account
             }
         }
 
-        // ================================================================
-        // Security: TOTP two-factor authentication (opt-in, managed from
-        // the Security page — separate from the mandatory login email OTP)
-        // ================================================================
+        
 
-        // Step 1 of enabling TOTP: generate a secret and return the QR data.
         public async Task<Setup2FaResponseDto?> SetupTotp(int userId)
         {
             var user = await _context.Users.FindAsync(userId);
@@ -597,8 +593,7 @@ return "Registration successful. Please check your email to confirm your account
             var secretBytes = KeyGeneration.GenerateRandomKey(20);
             var base32Secret = Base32Encoding.ToString(secretBytes);
 
-            // Stored right away so Enable() can verify against it, but
-            // TwoFactorEnabled stays false until the user confirms a code.
+
             user.TwoFactorSecret = base32Secret;
             await _context.SaveChangesAsync();
 
@@ -614,7 +609,7 @@ return "Registration successful. Please check your email to confirm your account
             };
         }
 
-        // Step 2 of enabling TOTP: confirm a code generated from the secret above.
+
         public async Task<bool> EnableTotp(int userId, string code)
         {
             var user = await _context.Users.FindAsync(userId);
@@ -660,7 +655,7 @@ return "Registration successful. Please check your email to confirm your account
                 var keyBytes = Base32Encoding.ToBytes(base32Secret);
                 var totp = new Totp(keyBytes);
 
-                // Tolerate the previous/next 30s window for clock drift.
+        
                 return totp.VerifyTotp(code.Trim(), out _, new VerificationWindow(previous: 1, future: 1));
             }
             catch
@@ -669,9 +664,9 @@ return "Registration successful. Please check your email to confirm your account
             }
         }
 
-        // ================================================================
-        // Forgot / reset password (unchanged)
-        // ================================================================
+        
+       
+        
 
         public async Task ForgotPassword(string email)
         {
@@ -786,9 +781,9 @@ return "Registration successful. Please check your email to confirm your account
             return true;
         }
 
-        // ================================================================
-        // Helpers
-        // ================================================================
+        
+  
+        
 
         private static string Hash(string input) =>
             Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
@@ -812,12 +807,13 @@ return "Registration successful. Please check your email to confirm your account
 
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role)
-            };
+       var claims = new[]
+{
+    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),   
+    new Claim("public_id", user.PublicId.ToString()),
+    new Claim(ClaimTypes.Email, user.Email),
+    new Claim(ClaimTypes.Role, user.Role)
+};
 
             var token = new JwtSecurityToken(
                 issuer: _config["Jwt:Issuer"],
