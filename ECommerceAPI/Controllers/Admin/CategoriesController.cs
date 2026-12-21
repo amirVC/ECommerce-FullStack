@@ -36,30 +36,36 @@ public class CategoriesController : ControllerBase
         return Ok(category);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] AdminCreateCategoryDto dto)
-    {
-        var category = await _categoryService.CreateAsync(dto);
+ [HttpPost]
+public async Task<IActionResult> Create(
+    [FromForm] AdminCreateCategoryDto dto)
+{
+    var category = await _categoryService.CreateAsync(dto);
 
-        return CreatedAtAction(
-            nameof(GetBySlug),
-            new { slug = category.Slug },
-            category);
-    }
+    return CreatedAtAction(
+        nameof(GetBySlug),
+        new { slug = category.Slug },
+        category);
+}
+  [HttpPut("{slug}")]
+public async Task<IActionResult> Update(
+    [FromRoute] string slug,
+    [FromForm] AdminUpdateCategoryDto dto)
+{
+    var category = await _categoryService.UpdateAsync(slug, dto);
 
-    [HttpPut("{slug}")]
-    public async Task<IActionResult> Update(
-        [FromRoute] string slug,
-        [FromBody] AdminUpdateCategoryDto dto)
-    {
-        var category = await _categoryService.UpdateAsync(slug, dto);
+    if (category == null)
+        return NotFound();
 
-        if (category == null)
-            return NotFound();
+    return Ok(category);
+}
 
-        return Ok(category);
-    }
+[HttpDelete("{slug}/icon")]
+public async Task<IActionResult> DeleteIcon([FromRoute] string slug)
+{
+    await _categoryService.DeleteIconAsync(slug);
+    return NoContent();
+}
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete([FromRoute] int id)

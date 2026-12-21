@@ -25,19 +25,20 @@ namespace ECommerceAPI.Controllers
             var categories = await _context.Categories
                 .Include(c => c.Products)
                 .ToListAsync();
+var result = categories.Select(c => new CategoryResponseDto
+{
+    Id = c.Id,
+    Name = c.Name,
+    IconImageUrl = c.IconImageUrl,
 
-            var result = categories.Select(c => new CategoryResponseDto
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Products = c.Products.Select(p => new ProductSummaryDto
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Price = p.Price,
-                    Stock = p.Stock
-                }).ToList()
-            });
+    Products = c.Products.Select(p => new ProductSummaryDto
+    {
+        Id = p.Id,
+        Name = p.Name,
+        Price = p.Price,
+        Stock = p.Stock
+    }).ToList()
+});
 
             return Ok(result);
         }
@@ -52,18 +53,20 @@ namespace ECommerceAPI.Controllers
 
             if (category == null) return NotFound("Category not found.");
 
-            var result = new CategoryResponseDto
-            {
-                Id = category.Id,
-                Name = category.Name,
-                Products = category.Products.Select(p => new ProductSummaryDto
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Price = p.Price,
-                    Stock = p.Stock
-                }).ToList()
-            };
+var result = new CategoryResponseDto
+{
+    Id = category.Id,
+    Name = category.Name,
+    IconImageUrl = category.IconImageUrl,
+
+    Products = category.Products.Select(p => new ProductSummaryDto
+    {
+        Id = p.Id,
+        Name = p.Name,
+        Price = p.Price,
+        Stock = p.Stock
+    }).ToList()
+};
 
             return Ok(result);
         }

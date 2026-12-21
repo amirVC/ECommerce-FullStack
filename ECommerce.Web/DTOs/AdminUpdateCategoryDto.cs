@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace ECommerce.Web.DTOs;
 
@@ -14,4 +15,8 @@ public class AdminUpdateCategoryDto
         @"^[a-z0-9]+(?:-[a-z0-9]+)*$",
         ErrorMessage = "Slug must contain lowercase letters, numbers, and single hyphens only.")]
     public string Slug { get; set; } = string.Empty;
+
+    public string? IconImageUrl { get; set; }
+
+    public IFormFile? IconImage { get; set; }
 }

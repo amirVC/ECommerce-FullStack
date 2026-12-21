@@ -16,6 +16,7 @@ public class CategoriesController : Controller
         _categoryService = categoryService;
     }
 
+    // GET: /Admin/Categories
     public async Task<IActionResult> Index()
     {
         var categories = await _categoryService.GetAllAsync();
@@ -27,11 +28,13 @@ public class CategoriesController : Controller
         return View(categories);
     }
 
+    // GET: /Admin/Categories/Create
     public IActionResult Create()
     {
         return View(new AdminCreateCategoryViewModel());
     }
 
+    // POST: /Admin/Categories/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -45,6 +48,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // GET: /Admin/Categories/Edit/{slug}
     [HttpGet("Edit/{slug}")]
     public async Task<IActionResult> Edit(string slug)
     {
@@ -59,17 +63,21 @@ public class CategoriesController : Controller
         var model = new AdminEditCategoryViewModel
         {
             Id = category.Id,
+
             Category = new AdminUpdateCategoryDto
             {
                 Name = category.Name,
-                Slug = category.Slug
+                Slug = category.Slug,
+                IconImageUrl = category.IconImageUrl
             }
         };
 
         ViewBag.Slug = category.Slug;
+
         return View(model);
     }
 
+    // POST: /Admin/Categories/Edit/{slug}
     [HttpPost("Edit/{slug}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -89,6 +97,32 @@ public class CategoriesController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // POST: /Admin/Categories/DeleteIcon/{slug}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteIcon(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return BadRequest();
+
+        try
+        {
+            await _categoryService.DeleteIconAsync(slug);
+
+            TempData["Success"] =
+                "Category icon deleted successfully.";
+        }
+        catch (Exception)
+        {
+            TempData["Error"] =
+                "Unable to delete category icon.";
+        }
+
+        return RedirectToAction(nameof(Edit), new { slug });
+    }
+
+    // POST: /Admin/Categories/Delete
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)

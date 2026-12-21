@@ -10,6 +10,8 @@ namespace ECommerceAPI.Models
 
         public string Slug { get; set; } = string.Empty;
 
+        public string? IconImageUrl { get; set; }
+
         public ICollection<Product> Products { get; set; } = new List<Product>();
     }
 }

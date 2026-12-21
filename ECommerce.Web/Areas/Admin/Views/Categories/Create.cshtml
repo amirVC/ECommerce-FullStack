@@ -5,41 +5,57 @@
     ViewData["Title"] = "Create Category";
 }
 
-<div class="container">
+<div class="container-fluid">
 
-    <div class="card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Create Category</h2>
+            <p class="text-muted mb-0">
+                Add a new category and upload its icon.
+            </p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to Categories
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
 
         <div class="card-header bg-dark text-white">
-            <h4 class="mb-0">Create Category</h4>
+            <h5 class="mb-0">Category Information</h5>
         </div>
 
         <div class="card-body">
 
-            <form asp-action="Create" method="post">
+            <form asp-area="Admin"
+                  asp-controller="Categories"
+                  asp-action="Create"
+                  method="post"
+                  enctype="multipart/form-data">
+
                 @Html.AntiForgeryToken()
 
                 <div asp-validation-summary="ModelOnly"
-                     class="text-danger mb-3">
-                </div>
+                     class="text-danger mb-3"></div>
 
-                <div class="mb-3">
+                <div class="mb-4">
                     <label asp-for="Category.Name"
-                           class="form-label">
+                           class="form-label fw-semibold">
                         Category Name
                     </label>
 
                     <input asp-for="Category.Name"
-                           class="form-control form-control-lg"
+                           class="form-control"
                            placeholder="e.g. Men's Clothing" />
 
                     <span asp-validation-for="Category.Name"
-                          class="text-danger">
-                    </span>
+                          class="text-danger"></span>
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-4">
                     <label asp-for="Category.Slug"
-                           class="form-label">
+                           class="form-label fw-semibold">
                         URL Slug
                     </label>
 
@@ -47,37 +63,217 @@
                            class="form-control"
                            placeholder="e.g. mens-clothing" />
 
-                    <div class="form-text">
-                        Used in category URLs. Use lowercase letters,
-                        numbers, and hyphens.
-                    </div>
-
                     <span asp-validation-for="Category.Slug"
-                          class="text-danger">
-                    </span>
+                          class="text-danger"></span>
                 </div>
 
+                <hr />
+
+                <h5 class="mb-3">Category Icon</h5>
+
+                <div class="mb-3">
+                    <label asp-for="Category.IconImageUrl"
+                           class="form-label">
+                        Icon Image URL
+                    </label>
+
+                    <input asp-for="Category.IconImageUrl"
+                           id="iconUrl"
+                           class="form-control"
+                           placeholder="Enter image URL" />
+
+                    <div class="form-text">
+                        Enter an image URL or upload an image below.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Category.IconImage"
+                           class="form-label">
+                        Upload Icon Image
+                    </label>
+
+                    <input asp-for="Category.IconImage"
+                           id="iconFile"
+                           type="file"
+                           class="form-control"
+                           accept=".jpg,.jpeg,.png,.gif,.webp,image/*" />
+
+                    <span asp-validation-for="Category.IconImage"
+                          class="text-danger"></span>
+
+                    <div class="form-text">
+                        Images are automatically converted to WebP.
+                        Maximum size: 5 MB.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Icon Preview
+                    </label>
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <img id="iconPreview"
+                             src=""
+                             alt="Category icon"
+                             style="display:none;
+                                    width:120px;
+                                    height:120px;
+                                    object-fit:contain;
+                                    border:1px solid #ddd;
+                                    border-radius:8px;
+                                    padding:8px;" />
+
+                        <button type="button"
+                                id="deleteIconButton"
+                                class="btn btn-outline-danger"
+                                style="display:none;"
+                                onclick="deleteCategoryIcon()">
+
+                            <i class="bi bi-trash"></i>
+                            Delete Image
+
+                        </button>
+
+                    </div>
+                </div>
+
+                <hr />
+
                 <div class="d-flex justify-content-end gap-2">
+
                     <a asp-action="Index"
-                       class="btn btn-secondary">
+                       class="btn btn-outline-secondary">
                         Cancel
                     </a>
 
                     <button type="submit"
-                            class="btn btn-success">
+                            class="btn btn-success px-4">
                         Save Category
                     </button>
+
                 </div>
 
             </form>
 
         </div>
-
     </div>
-
 </div>
 
-@section Scripts
-{
+@section Scripts {
+
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const iconFile = document.getElementById("iconFile");
+        const iconUrl = document.getElementById("iconUrl");
+        const iconPreview = document.getElementById("iconPreview");
+        const deleteIconButton = document.getElementById("deleteIconButton");
+
+        let currentObjectUrl = null;
+
+        function showPreview(src) {
+
+            iconPreview.src = src;
+            iconPreview.style.display = "block";
+            deleteIconButton.style.display = "inline-block";
+
+        }
+
+        function hidePreview() {
+
+            iconPreview.src = "";
+            iconPreview.style.display = "none";
+            deleteIconButton.style.display = "none";
+
+        }
+
+        function revokeCurrentObjectUrl() {
+
+            if (currentObjectUrl) {
+
+                URL.revokeObjectURL(currentObjectUrl);
+                currentObjectUrl = null;
+
+            }
+
+        }
+
+        iconFile.addEventListener("change", function () {
+
+            const file = this.files[0];
+
+            if (!file) return;
+
+            if (!file.type.startsWith("image/")) {
+
+                alert("Please select a valid image.");
+
+                this.value = "";
+
+                return;
+
+            }
+
+            revokeCurrentObjectUrl();
+
+            currentObjectUrl = URL.createObjectURL(file);
+
+            showPreview(currentObjectUrl);
+
+        });
+
+        iconUrl.addEventListener("input", function () {
+
+            if (iconFile.files.length > 0) return;
+
+            const url = this.value.trim();
+
+            if (url) {
+
+                showPreview(url);
+
+            } else {
+
+                hidePreview();
+
+            }
+
+        });
+
+        iconPreview.addEventListener("error", function () {
+
+            hidePreview();
+
+        });
+
+        function deleteCategoryIcon() {
+
+            const confirmed = confirm(
+                "Are you sure you want to remove this category icon?"
+            );
+
+            if (!confirmed) return;
+
+            iconFile.value = "";
+
+            iconUrl.value = "";
+
+            revokeCurrentObjectUrl();
+
+            hidePreview();
+
+        }
+
+        window.addEventListener("beforeunload", function () {
+
+            revokeCurrentObjectUrl();
+
+        });
+
+    </script>
 }

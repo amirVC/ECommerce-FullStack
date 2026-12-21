@@ -118,7 +118,7 @@ builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IAdminReviewService, AdminReviewService>();
 builder.Services.AddScoped<IRecentlyViewedService, RecentlyViewedService>();
-
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 
