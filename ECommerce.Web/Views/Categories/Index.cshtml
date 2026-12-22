@@ -1,0 +1,85 @@
+@model List<ECommerce.Web.DTOs.CategoryLookupDto>
+
+@{
+    ViewData["Title"] = "Categories";
+    ViewData["MetaDescription"] = "Explore all product categories and find the products you are looking for.";
+}
+
+<link rel="stylesheet"
+      href="~/css/categories.css"
+      asp-append-version="true" />
+
+<section class="categories-page">
+
+    <div class="categories-header">
+        <div>
+            <span class="categories-eyebrow">EXPLORE OUR STORE</span>
+            <h1>Shop by Category</h1>
+            <p>
+                Discover our collection and find exactly what you need.
+            </p>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="categories-empty">
+            <i class="bi bi-grid"></i>
+
+            <h3>No categories available</h3>
+
+            <p>There are currently no categories to display.</p>
+
+            <a asp-controller="Products"
+               asp-action="Index"
+               class="btn btn-dark">
+                Browse Products
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="categories-grid">
+
+            @foreach (var category in Model)
+            {
+                @if (!string.IsNullOrWhiteSpace(category.Slug))
+                {
+                    <a href="@($"/categories/{Uri.EscapeDataString(category.Slug)}")"
+                       class="category-card">
+
+                        <div class="category-icon-wrapper">
+
+                            @if (!string.IsNullOrWhiteSpace(category.IconImageUrl))
+                            {
+                                <img src="@category.IconImageUrl"
+                                     alt="@category.Name"
+                                     class="category-icon"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-grid category-fallback-icon"></i>
+                            }
+
+                        </div>
+
+                        <div class="category-card-content">
+
+                            <h3>@category.Name</h3>
+
+                            <span class="category-explore">
+                                Explore products
+                                <i class="bi bi-arrow-up-right"></i>
+                            </span>
+
+                        </div>
+
+                    </a>
+                }
+            }
+
+        </div>
+    }
+
+</section>

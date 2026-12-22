@@ -10,7 +10,9 @@ public class CategoryService : ApiServiceBase, ICategoryService
     private readonly IMemoryCache _cache;
 
     private const string AllCategoriesCacheKey = "web_categories_all";
-    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
+
+    private static readonly TimeSpan CacheDuration =
+        TimeSpan.FromMinutes(10);
 
     public CategoryService(
         IHttpClientFactory httpClientFactory,
@@ -23,23 +25,32 @@ public class CategoryService : ApiServiceBase, ICategoryService
 
     public async Task<List<CategoryLookupDto>> GetAllAsync()
     {
+        // Check memory cache first.
         if (_cache.TryGetValue(
                 AllCategoriesCacheKey,
                 out List<CategoryLookupDto>? cached))
         {
-            return cached!;
+            return cached ?? new List<CategoryLookupDto>();
         }
 
+        // Create API client.
         var client = CreateClient();
 
-        var response = await client.GetAsync("api/admin/categories");
+        // Get categories from the public API endpoint.
+        var response = await client.GetAsync("api/categories");
 
         response.EnsureSuccessStatusCode();
 
-        var categories = await DeserializeAsync<List<CategoryLookupDto>>(response)
-               ?? new();
+        // Deserialize API response.
+        var categories =
+            await DeserializeAsync<List<CategoryLookupDto>>(response)
+            ?? new List<CategoryLookupDto>();
 
-        _cache.Set(AllCategoriesCacheKey, categories, CacheDuration);
+        // Cache categories for 10 minutes.
+        _cache.Set(
+            AllCategoriesCacheKey,
+            categories,
+            CacheDuration);
 
         return categories;
     }

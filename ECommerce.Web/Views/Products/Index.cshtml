@@ -1,20 +1,31 @@
 ﻿@model ECommerce.Web.ViewModels.ProductCatalogViewModel
 
 @{
-    ViewData["Title"] = "Products";
+    var categorySlug = ViewBag.CategorySlug as string;
+    var isCategoryPage = !string.IsNullOrWhiteSpace(categorySlug);
+
+    ViewData["Title"] = isCategoryPage
+        ? $"{categorySlug} Products"
+        : "Products";
 }
 
 <div class="container mt-5">
 
     <!-- Header -->
     <div class="text-center mb-5">
-        <h1 class="display-5 fw-bold">Our Products</h1>
-        <p class="text-muted">Browse our latest collection.</p>
+        <h1 class="display-5 fw-bold">
+            @(isCategoryPage ? "Category Products" : "Our Products")
+        </h1>
+        <p class="text-muted">
+            Browse our latest collection.
+        </p>
     </div>
 
     <!-- Search / Filter -->
     <form method="get"
-          asp-action="Index"
+          asp-controller="Products"
+          asp-action="@(isCategoryPage ? "CategoryBySlug" : "Index")"
+          asp-route-categorySlug="@categorySlug"
           class="row g-3 mb-5">
 
         <div class="col-md-5">
@@ -39,7 +50,9 @@
         </div>
 
         <div class="col-md-2">
-            <a asp-action="Index"
+            <a asp-controller="Products"
+               asp-action="@(isCategoryPage ? "CategoryBySlug" : "Index")"
+               asp-route-categorySlug="@categorySlug"
                class="btn btn-outline-secondary w-100">
                 Reset
             </a>
@@ -89,9 +102,9 @@
                         <!-- Product Image -->
                         @{
                             var displayImage =
-                            string.IsNullOrWhiteSpace(product.ThumbnailUrl)
-                            ? product.ImageUrl
-                            : product.ThumbnailUrl;
+                                string.IsNullOrWhiteSpace(product.ThumbnailUrl)
+                                    ? product.ImageUrl
+                                    : product.ThumbnailUrl;
                         }
 
                         @if (string.IsNullOrWhiteSpace(displayImage))
@@ -119,18 +132,17 @@
                                 @product.Name
                             </h5>
 
-
                             <!-- Rating -->
-                    @if (product.ReviewCount > 0)
+                            @if (product.ReviewCount > 0)
                             {
                                 <div class="small text-warning mb-2">
 
                                     @for (int i = 1; i <= 5; i++)
                                     {
                                         <i class="bi @(i <= Math.Round(product.AverageRating)
-                                                                                       ? "bi-star-fill"
-                                                                                       : "bi-star")"></i>
-                                                }
+                                            ? "bi-star-fill"
+                                            : "bi-star")"></i>
+                                    }
 
                                     <span class="text-muted">
                                         (@product.ReviewCount)
@@ -192,7 +204,7 @@
 
                                 <!-- Campaign Information -->
                                 @if (product.HasCampaign &&
-                                                    !string.IsNullOrWhiteSpace(product.CampaignName))
+                                     !string.IsNullOrWhiteSpace(product.CampaignName))
                                 {
                                     <div class="small text-success mt-1">
                                         @product.CampaignName
@@ -213,7 +225,7 @@
                         <div class="card-footer bg-white border-0">
                             <div class="d-grid gap-2">
 
-                                <!-- Slug-Based Product Details URL -->
+                                <!-- Product Details -->
                                 @if (!string.IsNullOrWhiteSpace(product.Slug))
                                 {
                                     <a asp-controller="Products"
@@ -225,7 +237,6 @@
                                 }
                                 else
                                 {
-                                    <!-- Fallback for products without a slug -->
                                     <a asp-controller="Products"
                                        asp-action="Details"
                                        asp-route-id="@product.Id"
@@ -234,7 +245,7 @@
                                     </a>
                                 }
 
-                                <!-- Add to Cart: Keep Numeric Product ID -->
+                                <!-- Add to Cart -->
                                 <form asp-controller="Cart"
                                       asp-action="Add"
                                       asp-route-slug="@product.Slug"
@@ -249,19 +260,20 @@
                                         Add to Cart
                                     </button>
                                 </form>
+
                                 <!-- Wishlist -->
                                 @{
                                     var isWishlisted =
-                                    Model.WishlistedProductIds != null &&
-                                    Model.WishlistedProductIds.Contains(product.Id);
+                                        Model.WishlistedProductIds != null &&
+                                        Model.WishlistedProductIds.Contains(product.Id);
                                 }
 
                                 <button type="button"
                                         data-product-id="@product.Id"
                                         class="btn @(isWishlisted
-                                                                                    ? "btn-danger"
-                                                                                    : "btn-outline-secondary")"
-                                                                                                              onclick="toggleWishlistCard(this)">
+                                            ? "btn-danger"
+                                            : "btn-outline-secondary")"
+                                        onclick="toggleWishlistCard(this)">
 
                                     <span class="wl-icon">
                                         @(isWishlisted ? "❤️" : "🤍")
@@ -269,9 +281,9 @@
 
                                     <span class="wl-text">
                                         @(isWishlisted
-                                                                        ? "Remove from Wishlist"
-                                                                        : "Add to Wishlist")
-                            </span>
+                                            ? "Remove from Wishlist"
+                                            : "Add to Wishlist")
+                                    </span>
 
                                 </button>
 
@@ -280,7 +292,7 @@
 
                     </div>
                 </div>
-                }
+            }
 
         </div>
 
@@ -292,49 +304,55 @@
 
                     <!-- Previous -->
                     <li class="page-item @(Model.Products.HasPreviousPage
-                                                ? ""
-                                                : "disabled")">
+                        ? ""
+                        : "disabled")">
 
-                <a class="page-link"
-                   asp-action="Index"
-                   asp-route-page="@(Model.Products.Page - 1)"
-                   asp-route-search="@Model.Search"
-                   asp-route-sortBy="@Model.SortBy">
-                    Previous
-                </a>
+                        <a class="page-link"
+                           asp-controller="Products"
+                           asp-action="@(isCategoryPage ? "CategoryBySlug" : "Index")"
+                           asp-route-categorySlug="@categorySlug"
+                           asp-route-page="@(Model.Products.Page - 1)"
+                           asp-route-search="@Model.Search"
+                           asp-route-sortBy="@Model.SortBy">
+                            Previous
+                        </a>
 
                     </li>
 
                     <!-- Page Numbers -->
-            @for (int i = 1; i <= Model.Products.TotalPages; i++)
+                    @for (int i = 1; i <= Model.Products.TotalPages; i++)
                     {
                         <li class="page-item @(i == Model.Products.Page
-                                                        ? "active"
-                                                        : "")">
+                            ? "active"
+                            : "")">
 
-                <a class="page-link"
-                   asp-action="Index"
-                   asp-route-page="@i"
-                   asp-route-search="@Model.Search"
-                   asp-route-sortBy="@Model.SortBy">
-                    @i
-                </a>
+                            <a class="page-link"
+                               asp-controller="Products"
+                               asp-action="@(isCategoryPage ? "CategoryBySlug" : "Index")"
+                               asp-route-categorySlug="@categorySlug"
+                               asp-route-page="@i"
+                               asp-route-search="@Model.Search"
+                               asp-route-sortBy="@Model.SortBy">
+                                @i
+                            </a>
 
                         </li>
-                        }
+                    }
 
                     <!-- Next -->
                     <li class="page-item @(Model.Products.HasNextPage
-                                                ? ""
-                                                : "disabled")">
+                        ? ""
+                        : "disabled")">
 
-                <a class="page-link"
-                   asp-action="Index"
-                   asp-route-page="@(Model.Products.Page + 1)"
-                   asp-route-search="@Model.Search"
-                   asp-route-sortBy="@Model.SortBy">
-                    Next
-                </a>
+                        <a class="page-link"
+                           asp-controller="Products"
+                           asp-action="@(isCategoryPage ? "CategoryBySlug" : "Index")"
+                           asp-route-categorySlug="@categorySlug"
+                           asp-route-page="@(Model.Products.Page + 1)"
+                           asp-route-search="@Model.Search"
+                           asp-route-sortBy="@Model.SortBy">
+                            Next
+                        </a>
 
                     </li>
 
@@ -396,9 +414,9 @@
                         );
                     }
 
-        updateWishlistBadge(data.count);
-    }
-    else {
+                    updateWishlistBadge(data.count);
+                }
+                else {
                     alert(data.message || 'Something went wrong.');
                 }
             } catch (err) {

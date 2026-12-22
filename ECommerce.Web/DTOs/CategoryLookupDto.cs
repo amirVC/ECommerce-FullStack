@@ -5,11 +5,11 @@
         public int Id { get; set; }
 
         public string Name { get; set; } = string.Empty;
-            public Guid PublicId { get; set; }
 
+        public Guid PublicId { get; set; }
 
-    public string Slug { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
 
-    public string? IconImageUrl { get; set; }
+        public string? IconImageUrl { get; set; }
     }
 }

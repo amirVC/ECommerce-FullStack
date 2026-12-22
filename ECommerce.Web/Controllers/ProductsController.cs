@@ -13,30 +13,86 @@ public class ProductsController : Controller
     private readonly IAuthService _authService;
     private readonly IReviewService _reviewService;
     private readonly IRecentlyViewedService _recentlyViewedService;
+    private readonly ICategoryService _categoryService;
 
     public ProductsController(
         IProductService productService,
         IWishlistService wishlistService,
         IAuthService authService,
         IReviewService reviewService,
-        IRecentlyViewedService recentlyViewedService)
+        IRecentlyViewedService recentlyViewedService,
+        ICategoryService categoryService)
     {
         _productService = productService;
         _wishlistService = wishlistService;
         _authService = authService;
         _reviewService = reviewService;
         _recentlyViewedService = recentlyViewedService;
+        _categoryService = categoryService;
     }
 
     private bool IsLoggedIn =>
         !string.IsNullOrWhiteSpace(_authService.GetToken());
 
 
+     
+    // PRODUCTS INDEX
+    // URL: /Products
+     
+
     public async Task<IActionResult> Index(
         int page = 1,
         string? search = null,
         int? categoryId = null,
         string? sortBy = null)
+    {
+        return await BuildCatalogPageAsync(
+            page,
+            search,
+            categoryId,
+            sortBy);
+    }
+
+
+     
+[HttpGet("/categories/{categorySlug}")]
+public async Task<IActionResult> CategoryBySlug(
+    string categorySlug,
+    int page = 1,
+    string? search = null,
+    string? sortBy = null)
+{
+    if (string.IsNullOrWhiteSpace(categorySlug))
+        return NotFound();
+
+    var categories = await _categoryService.GetAllAsync();
+
+    var category = categories.FirstOrDefault(c =>
+        string.Equals(c.Slug, categorySlug,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (category == null)
+        return NotFound();
+
+    ViewData["Title"] = $"{category.Name} Products";
+    ViewData["MetaDescription"] = $"Explore our {category.Name} products.";
+
+    ViewBag.CategorySlug = category.Slug;
+
+    return await BuildCatalogPageAsync(
+        page, search, category.Id, sortBy);
+}
+
+
+     
+    // SHARED PRODUCT CATALOG
+     
+
+    private async Task<IActionResult> BuildCatalogPageAsync(
+        int page,
+        string? search,
+        int? categoryId,
+        string? sortBy)
     {
         var result = await _productService.GetProductsAsync(
             page,
@@ -56,8 +112,13 @@ public class ProductsController : Controller
                 : new HashSet<int>()
         };
 
-        return View(model);
+        return View("Index", model);
     }
+
+
+     
+    // PRODUCT SEO
+     
 
     private void SetProductSeoMetadata(ProductViewModel product)
     {
@@ -107,6 +168,10 @@ public class ProductsController : Controller
     }
 
 
+     
+    // PRODUCT DETAILS BY ID
+     
+
     public async Task<IActionResult> Details(int id)
     {
         var product = await _productService.GetProductByIdAsync(id);
@@ -117,6 +182,11 @@ public class ProductsController : Controller
         return await BuildDetailsPageAsync(product);
     }
 
+
+     
+    // PRODUCT DETAILS BY SLUG
+    // URL: /products/product-slug
+     
 
     [HttpGet("/products/{slug}")]
     public async Task<IActionResult> DetailsBySlug(string slug)
@@ -132,6 +202,10 @@ public class ProductsController : Controller
         return await BuildDetailsPageAsync(product);
     }
 
+
+     
+    // SHARED PRODUCT DETAILS PAGE
+     
 
     private async Task<IActionResult> BuildDetailsPageAsync(
         ProductViewModel product)
@@ -149,6 +223,8 @@ public class ProductsController : Controller
             ? await _reviewService.GetMyReviewForProductAsync(id)
             : null;
 
+
+        // Add to recently viewed
 
         if (IsLoggedIn)
         {
@@ -187,6 +263,9 @@ public class ProductsController : Controller
                 });
         }
 
+
+        // Get recently viewed products
+
         List<RecentlyViewedDto> recentlyViewed;
 
         if (IsLoggedIn)
@@ -212,8 +291,12 @@ public class ProductsController : Controller
             .ToList();
 
 
+        // Related products
+
         var related = await _productService.GetRelatedProductsAsync(id);
 
+
+        // Build product details model
 
         var model = new ProductDetailsViewModel
         {
@@ -268,6 +351,10 @@ public class ProductsController : Controller
     }
 
 
+     
+    // SUBMIT REVIEW
+     
+
     [HttpPost]
     public async Task<IActionResult> SubmitReview(
         CreateReviewViewModel model)
@@ -319,6 +406,10 @@ public class ProductsController : Controller
             new { id = model.ProductId });
     }
 
+
+     
+    // EDIT REVIEW
+     
 
     [HttpPost]
     public async Task<IActionResult> EditReview(
@@ -374,6 +465,10 @@ public class ProductsController : Controller
             new { id = productId });
     }
 
+
+     
+    // DELETE REVIEW
+     
 
     [HttpPost]
     public async Task<IActionResult> DeleteReview(
