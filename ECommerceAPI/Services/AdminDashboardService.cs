@@ -88,49 +88,53 @@ public class AdminDashboardService : IAdminDashboardService
 
 
 
-    public async Task<IEnumerable<AdminRecentOrderDto>> GetRecentOrdersAsync()
-    {
-        return await _context.Orders
-            .AsNoTracking()
-            .OrderByDescending(o => o.OrderDate)
-            .Take(RecentItemsLimit)
-            .Select(o => new AdminRecentOrderDto
-            {
-                Id = o.Id,
+public async Task<IEnumerable<AdminRecentOrderDto>> GetRecentOrdersAsync()
+{
+    return await _context.Orders
+        .AsNoTracking()
+        .OrderByDescending(o => o.OrderDate)
+        .Take(RecentItemsLimit)
+        .Select(o => new AdminRecentOrderDto
+        {
+            Id = o.Id,
 
-                CustomerName = o.User.FullName,
+            PublicId = o.PublicId,
 
-                TotalAmount = o.TotalAmount,
+            CustomerName = o.User.FullName,
 
-                Status = o.Status,
+            TotalAmount = o.TotalAmount,
 
-                OrderDate = o.OrderDate
-            })
-            .ToListAsync();
-    }
+            Status = o.Status,
+
+            OrderDate = o.OrderDate
+        })
+        .ToListAsync();
+}
 
 
 
 
-    public async Task<IEnumerable<AdminLowStockProductDto>> GetLowStockProductsAsync()
-    {
-        return await _context.Products
-            .AsNoTracking()
-            .Where(p => p.Stock <= LowStockThreshold)
-            .OrderBy(p => p.Stock)
-            .ThenBy(p => p.Id)
-            .Select(p => new AdminLowStockProductDto
-            {
-                Id = p.Id,
+public async Task<IEnumerable<AdminLowStockProductDto>> GetLowStockProductsAsync()
+{
+    return await _context.Products
+        .AsNoTracking()
+        .Where(p => p.Stock <= LowStockThreshold)
+        .OrderBy(p => p.Stock)
+        .ThenBy(p => p.Id)
+        .Select(p => new AdminLowStockProductDto
+        {
+            Id = p.Id,
 
-                Name = p.Name,
+            Slug = p.Slug,
 
-                Stock = p.Stock,
+            Name = p.Name,
 
-                CategoryName = p.Category.Name
-            })
-            .ToListAsync();
-    }
+            Stock = p.Stock,
+
+            CategoryName = p.Category.Name
+        })
+        .ToListAsync();
+}
 
 
 
