@@ -23,9 +23,9 @@
             color: var(--epx-text);
         }
 
-            .epx * {
-                box-sizing: border-box;
-            }
+        .epx * {
+            box-sizing: border-box;
+        }
 
         .epx-header {
             display: flex;
@@ -79,20 +79,20 @@
             color: var(--epx-text);
         }
 
-            .epx-btn-ghost:hover {
-                background: #F0F1F4;
-                color: var(--epx-text);
-            }
+        .epx-btn-ghost:hover {
+            background: #F0F1F4;
+            color: var(--epx-text);
+        }
 
         .epx-btn-primary {
             background: var(--epx-accent);
             color: #fff;
         }
 
-            .epx-btn-primary:hover {
-                background: var(--epx-accent-dark);
-                color: #fff;
-            }
+        .epx-btn-primary:hover {
+            background: var(--epx-accent-dark);
+            color: #fff;
+        }
 
         .epx-grid {
             display: grid;
@@ -127,9 +127,9 @@
             margin-bottom: 18px;
         }
 
-            .epx-field:last-child {
-                margin-bottom: 0;
-            }
+        .epx-field:last-child {
+            margin-bottom: 0;
+        }
 
         .epx-field-row {
             display: grid;
@@ -164,11 +164,11 @@
             transition: border-color .15s ease, box-shadow .15s ease;
         }
 
-            .epx-input:focus {
-                outline: none;
-                border-color: var(--epx-accent);
-                box-shadow: 0 0 0 3px var(--epx-accent-soft);
-            }
+        .epx-input:focus {
+            outline: none;
+            border-color: var(--epx-accent);
+            box-shadow: 0 0 0 3px var(--epx-accent-soft);
+        }
 
         textarea.epx-input {
             resize: vertical;
@@ -183,27 +183,27 @@
             overflow: hidden;
         }
 
-            .epx-input-prefix span {
-                padding: 10px 12px;
-                background: #F7F8FA;
-                color: var(--epx-text-soft);
-                font-weight: 600;
-                border-right: 1px solid var(--epx-border);
-            }
+        .epx-input-prefix span {
+            padding: 10px 12px;
+            background: #F7F8FA;
+            color: var(--epx-text-soft);
+            font-weight: 600;
+            border-right: 1px solid var(--epx-border);
+        }
 
-            .epx-input-prefix .epx-input {
-                border: none;
-                border-radius: 0;
-            }
+        .epx-input-prefix .epx-input {
+            border: none;
+            border-radius: 0;
+        }
 
-                .epx-input-prefix .epx-input:focus {
-                    box-shadow: none;
-                }
+        .epx-input-prefix .epx-input:focus {
+            box-shadow: none;
+        }
 
-            .epx-input-prefix:focus-within {
-                border-color: var(--epx-accent);
-                box-shadow: 0 0 0 3px var(--epx-accent-soft);
-            }
+        .epx-input-prefix:focus-within {
+            border-color: var(--epx-accent);
+            box-shadow: 0 0 0 3px var(--epx-accent-soft);
+        }
 
         .epx-error {
             display: block;
@@ -233,11 +233,11 @@
             transition: border-color .15s ease, background .15s ease;
         }
 
-            .epx-dropzone:hover,
-            .epx-dropzone.epx-drag {
-                border-color: var(--epx-accent);
-                background: var(--epx-accent-soft);
-            }
+        .epx-dropzone:hover,
+        .epx-dropzone.epx-drag {
+            border-color: var(--epx-accent);
+            background: var(--epx-accent-soft);
+        }
 
         .epx-dropzone-inner {
             padding: 28px 16px;
@@ -300,9 +300,9 @@
             transition: background .15s ease;
         }
 
-            .epx-remove-x:hover {
-                background: var(--epx-danger);
-            }
+        .epx-remove-x:hover {
+            background: var(--epx-danger);
+        }
 
         .epx-file-chip {
             display: inline-flex;
@@ -354,11 +354,11 @@
             background: var(--epx-surface);
         }
 
-            .epx-queue-alt:focus {
-                outline: none;
-                border-color: var(--epx-accent);
-                box-shadow: 0 0 0 2px var(--epx-accent-soft);
-            }
+        .epx-queue-alt:focus {
+            outline: none;
+            border-color: var(--epx-accent);
+            box-shadow: 0 0 0 2px var(--epx-accent-soft);
+        }
 
         .epx-queue-remove {
             border: none;
@@ -376,9 +376,9 @@
             flex-shrink: 0;
         }
 
-            .epx-queue-remove:hover {
-                background: rgba(214, 66, 60, 0.2);
-            }
+        .epx-queue-remove:hover {
+            background: rgba(214, 66, 60, 0.2);
+        }
 
         .epx-actionbar {
             grid-column: 1 / -1;
@@ -386,6 +386,32 @@
             justify-content: flex-end;
             gap: 12px;
             padding-top: 4px;
+        }
+
+        /* Validation summary - same style as Edit page */
+        .epx-validation-summary {
+            grid-column: 1 / -1;
+            padding: 14px 18px;
+            margin-bottom: 0;
+            border: 1px solid rgba(214, 66, 60, .25);
+            border-radius: 8px;
+            background: rgba(214, 66, 60, .06);
+            color: var(--epx-danger);
+            font-size: 13px;
+        }
+
+        .epx-validation-summary:empty,
+        .epx-validation-summary.validation-summary-valid {
+            display: none;
+        }
+
+        .epx-validation-summary ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .epx-validation-summary li + li {
+            margin-top: 5px;
         }
     </style>
 
@@ -402,25 +428,26 @@
     </div>
 
     <form asp-action="Create"
-
           method="post"
           enctype="multipart/form-data"
-          class="epx-grid">
+          class="epx-grid"
+          id="createProductForm">
+
+        <!-- VALIDATION SUMMARY -->
+        <div asp-validation-summary="All"
+             id="createValidationSummary"
+             class="epx-validation-summary">
+        </div>
 
         <div>
 
             <!-- PRODUCT DETAILS -->
             <section class="epx-card">
 
-                <h2 class="epx-card-title">
-                    Product details
-                </h2>
+                <h2 class="epx-card-title">Product details</h2>
 
                 <div class="epx-field">
-
-                    <label asp-for="Product.SKU">
-                        SKU
-                    </label>
+                    <label asp-for="Product.SKU">SKU</label>
 
                     <input asp-for="Product.SKU"
                            class="epx-input"
@@ -428,23 +455,19 @@
                            style="text-transform:uppercase"
                            placeholder="e.g. HDPH-BLK-001" />
 
-                    <span asp-validation-for="Product.SKU"
-                          class="epx-error"></span>
+                    <span asp-validation-for="Product.SKU" class="epx-error"></span>
 
                     <small class="epx-sale-hint">
                         A unique code you use to identify this product (inventory, invoices, barcodes). Must be unique across all products.
                     </small>
-
                 </div>
 
                 <div class="epx-field">
-
-                    <label asp-for="Product.Slug">
-                        Slug (URL)
-                    </label>
+                    <label asp-for="Product.Slug">Slug (URL)</label>
 
                     <div class="epx-input-prefix">
                         <span>/products/</span>
+
                         <input asp-for="Product.Slug"
                                class="epx-input"
                                maxlength="200"
@@ -456,24 +479,19 @@
                     <small class="epx-sale-hint">
                         Leave empty to generate it from the product name. Must be unique.
                     </small>
-
                 </div>
 
                 <div class="epx-field">
-
                     <label asp-for="Product.Name"></label>
 
                     <input asp-for="Product.Name"
                            class="epx-input"
                            placeholder="e.g. Wireless noise-cancelling headphones" />
 
-                    <span asp-validation-for="Product.Name"
-                          class="epx-error"></span>
-
+                    <span asp-validation-for="Product.Name" class="epx-error"></span>
                 </div>
 
                 <div class="epx-field">
-
                     <label asp-for="Product.Description"></label>
 
                     <textarea asp-for="Product.Description"
@@ -481,29 +499,22 @@
                               rows="6"
                               placeholder="Describe materials, features and what makes this product stand out..."></textarea>
 
-                    <span asp-validation-for="Product.Description"
-                          class="epx-error"></span>
-
+                    <span asp-validation-for="Product.Description" class="epx-error"></span>
                 </div>
 
             </section>
 
-
             <!-- PRICING -->
             <section class="epx-card">
 
-                <h2 class="epx-card-title">
-                    Pricing &amp; inventory
-                </h2>
+                <h2 class="epx-card-title">Pricing &amp; inventory</h2>
 
                 <div class="epx-field-row">
 
                     <div class="epx-field">
-
                         <label asp-for="Product.Price"></label>
 
                         <div class="epx-input-prefix">
-
                             <span>$</span>
 
                             <input asp-for="Product.Price"
@@ -512,17 +523,12 @@
                                    min="0"
                                    step="0.01"
                                    placeholder="0.00" />
-
                         </div>
 
-                        <span asp-validation-for="Product.Price"
-                              class="epx-error"></span>
-
+                        <span asp-validation-for="Product.Price" class="epx-error"></span>
                     </div>
 
-
                     <div class="epx-field">
-
                         <label asp-for="Product.Stock"></label>
 
                         <input asp-for="Product.Stock"
@@ -531,27 +537,19 @@
                                min="0"
                                placeholder="0" />
 
-                        <span asp-validation-for="Product.Stock"
-                              class="epx-error"></span>
-
+                        <span asp-validation-for="Product.Stock" class="epx-error"></span>
                     </div>
 
                 </div>
 
-
                 <hr style="border-color: var(--epx-border); margin: 20px 0;" />
 
-
-                <!-- SALE PRICE - ONLY ONE BLOCK -->
+                <!-- SALE PRICE -->
                 <div class="epx-field">
 
-                    <label asp-for="Product.SalePrice">
-                        Sale price
-                    </label>
+                    <label asp-for="Product.SalePrice">Sale price</label>
 
-                    <div class="epx-input-prefix"
-                         id="salePriceWrapper">
-
+                    <div class="epx-input-prefix" id="salePriceWrapper">
                         <span>$</span>
 
                         <input asp-for="Product.SalePrice"
@@ -560,7 +558,6 @@
                                min="0"
                                step="0.01"
                                placeholder="Optional — leave blank for no sale" />
-
                     </div>
 
                     <span asp-validation-for="Product.SalePrice"
@@ -573,41 +570,29 @@
 
                 </div>
 
-
                 <!-- SALE DATES -->
                 <div class="epx-field-row">
 
                     <div class="epx-field">
-
-                        <label asp-for="Product.SaleStartDate">
-                            Sale starts
-                        </label>
+                        <label asp-for="Product.SaleStartDate">Sale starts</label>
 
                         <input asp-for="Product.SaleStartDate"
                                asp-format="{0:yyyy-MM-ddTHH:mm}"
                                class="epx-input"
                                type="datetime-local" />
 
-                        <span asp-validation-for="Product.SaleStartDate"
-                              class="epx-error"></span>
-
+                        <span asp-validation-for="Product.SaleStartDate" class="epx-error"></span>
                     </div>
 
-
                     <div class="epx-field">
-
-                        <label asp-for="Product.SaleEndDate">
-                            Sale ends
-                        </label>
+                        <label asp-for="Product.SaleEndDate">Sale ends</label>
 
                         <input asp-for="Product.SaleEndDate"
                                asp-format="{0:yyyy-MM-ddTHH:mm}"
                                class="epx-input"
                                type="datetime-local" />
 
-                        <span asp-validation-for="Product.SaleEndDate"
-                              class="epx-error"></span>
-
+                        <span asp-validation-for="Product.SaleEndDate" class="epx-error"></span>
                     </div>
 
                 </div>
@@ -616,65 +601,45 @@
 
         </div>
 
-
         <!-- RIGHT COLUMN -->
         <div>
 
             <!-- ORGANIZATION -->
             <section class="epx-card">
 
-                <h2 class="epx-card-title">
-                    Organization
-                </h2>
+                <h2 class="epx-card-title">Organization</h2>
 
                 <div class="epx-field">
-
                     <label asp-for="Product.CategoryId"></label>
 
-                    <select asp-for="Product.CategoryId"
-                            class="epx-input">
-
-                        <option value="">
-                            Select a category
-                        </option>
+                    <select asp-for="Product.CategoryId" class="epx-input">
+                        <option value="">Select a category</option>
 
                         @foreach (var category in Model.Categories)
                         {
-                            <option value="@category.Id">
-                                @category.Name
-                            </option>
+                            <option value="@category.Id">@category.Name</option>
                         }
-
                     </select>
 
-                    <span asp-validation-for="Product.CategoryId"
-                          class="epx-error"></span>
-
+                    <span asp-validation-for="Product.CategoryId" class="epx-error"></span>
                 </div>
 
             </section>
 
-
             <!-- MEDIA -->
             <section class="epx-card">
 
-                <h2 class="epx-card-title">
-                    Media
-                </h2>
-
+                <h2 class="epx-card-title">Media</h2>
 
                 <!-- COVER IMAGE -->
                 <div class="epx-field">
 
                     <label>
                         Primary cover image
-                        <span class="epx-required">
-                            Required
-                        </span>
+                        <span class="epx-required">Required</span>
                     </label>
 
-                    <label class="epx-dropzone"
-                           id="primaryDrop">
+                    <label class="epx-dropzone" id="primaryDrop">
 
                         <input asp-for="ImageFile"
                                type="file"
@@ -682,8 +647,7 @@
                                id="primaryInput"
                                hidden />
 
-                        <div class="epx-dropzone-inner"
-                             id="primaryPreview">
+                        <div class="epx-dropzone-inner" id="primaryPreview">
 
                             <svg class="epx-dz-icon"
                                  width="28"
@@ -715,36 +679,29 @@
 
                     </label>
 
-                    <span asp-validation-for="ImageFile"
-                          class="epx-error"></span>
+                    <span asp-validation-for="ImageFile" class="epx-error"></span>
 
                 </div>
-
 
                 <!-- COVER ALT TEXT -->
                 <div class="epx-field">
 
-                    <label asp-for="Product.ImageAltText">
-                        Cover alt text
-                    </label>
+                    <label asp-for="Product.ImageAltText">Cover alt text</label>
 
                     <input asp-for="Product.ImageAltText"
                            class="epx-input"
                            placeholder="Optional · describes the cover image for SEO and accessibility" />
 
-                    <span asp-validation-for="Product.ImageAltText"
-                          class="epx-error"></span>
+                    <span asp-validation-for="Product.ImageAltText" class="epx-error"></span>
 
                 </div>
-
 
                 <!-- GALLERY -->
                 <div class="epx-field">
 
                     <label asp-for="GalleryImages"></label>
 
-                    <label class="epx-dropzone epx-dropzone-sm"
-                           id="galleryDrop">
+                    <label class="epx-dropzone epx-dropzone-sm" id="galleryDrop">
 
                         <input asp-for="GalleryImages"
                                type="file"
@@ -763,15 +720,9 @@
                                  stroke="currentColor"
                                  stroke-width="1.6">
 
-                                <rect x="3"
-                                      y="3"
-                                      width="18"
-                                      height="18"
-                                      rx="2" />
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
 
-                                <circle cx="8.5"
-                                        cy="8.5"
-                                        r="1.5" />
+                                <circle cx="8.5" cy="8.5" r="1.5" />
 
                                 <path d="M21 15l-5-5L5 21"
                                       stroke-linecap="round"
@@ -779,33 +730,23 @@
 
                             </svg>
 
-                            <span class="epx-dz-text"
-                                  id="galleryText">
-
+                            <span class="epx-dz-text" id="galleryText">
                                 Click to add images — click again to add more
-
                             </span>
 
                             <span class="epx-dz-hint">
-
                                 Optional · each image can have its own alt text below
-
                             </span>
 
                         </div>
 
                     </label>
 
-                    <div class="epx-queue-list"
-                         id="galleryQueueList">
-                    </div>
+                    <div class="epx-queue-list" id="galleryQueueList"></div>
 
-                    <div id="galleryAltTextInputs"
-                         style="display:none;">
-                    </div>
+                    <div id="galleryAltTextInputs" style="display:none;"></div>
 
-                    <span asp-validation-for="GalleryImages"
-                          class="epx-error"></span>
+                    <span asp-validation-for="GalleryImages" class="epx-error"></span>
 
                 </div>
 
@@ -813,17 +754,14 @@
 
         </div>
 
-
         <!-- ACTIONS -->
         <div class="epx-actionbar">
 
-            <a asp-action="Index"
-               class="epx-btn epx-btn-ghost">
+            <a asp-action="Index" class="epx-btn epx-btn-ghost">
                 Cancel
             </a>
 
-            <button type="submit"
-                    class="epx-btn epx-btn-primary">
+            <button type="submit" class="epx-btn epx-btn-primary" id="saveProductButton">
                 Save product
             </button>
 
@@ -833,653 +771,489 @@
 
 </div>
 
-
 @section Scripts
 {
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-                (function setupSlugPreview() {
-            var nameInput = document.getElementById('Product_Name');
-            var slugInput = document.getElementById('Product_Slug');
+        // =========================================================
+        // SLUG PREVIEW
+        // =========================================================
+
+        (function setupSlugPreview() {
+            const nameInput = document.getElementById('Product_Name');
+            const slugInput = document.getElementById('Product_Slug');
+
             if (!nameInput || !slugInput) return;
 
-            var touched = slugInput.value.trim() !== '';
-            slugInput.addEventListener('input', function () { touched = true; });
+            let touched = slugInput.value.trim() !== '';
+
+            slugInput.addEventListener('input', function () {
+                touched = true;
+            });
 
             nameInput.addEventListener('input', function () {
                 if (touched) return;
+
                 slugInput.value = nameInput.value
-                    .trim().toLowerCase()
+                    .trim()
+                    .toLowerCase()
                     .replace(/\s+/g, '-')
                     .replace(/[^\p{L}\p{N}-]/gu, '')
                     .replace(/-+/g, '-')
                     .replace(/^-|-$/g, '');
             });
         })();
+
+
+        // =========================================================
+        // PRIMARY IMAGE AND GALLERY
+        // =========================================================
+
         (function () {
 
-            // =========================================================
-            // PRIMARY IMAGE
-            // =========================================================
-
             function setupDropzone(dropId, inputId, onFiles) {
+                const drop = document.getElementById(dropId);
+                const input = document.getElementById(inputId);
 
-                var drop = document.getElementById(dropId);
-                var input = document.getElementById(inputId);
-
-                if (!drop || !input) {
-                    return;
-                }
+                if (!drop || !input) return;
 
                 ['dragenter', 'dragover'].forEach(function (evt) {
-
                     drop.addEventListener(evt, function (e) {
-
                         e.preventDefault();
-
                         drop.classList.add('epx-drag');
-
                     });
-
                 });
 
                 ['dragleave', 'drop'].forEach(function (evt) {
-
                     drop.addEventListener(evt, function (e) {
-
                         e.preventDefault();
-
                         drop.classList.remove('epx-drag');
-
                     });
-
                 });
 
                 drop.addEventListener('drop', function (e) {
-
-                    if (e.dataTransfer.files &&
-                        e.dataTransfer.files.length) {
-
+                    if (e.dataTransfer.files && e.dataTransfer.files.length) {
                         input.files = e.dataTransfer.files;
-
                         onFiles(input.files);
-
                     }
-
                 });
 
                 input.addEventListener('change', function () {
-
                     onFiles(input.files);
-
                 });
-
             }
 
 
-            var primaryPlaceholderHtml =
-                document.getElementById('primaryPreview').innerHTML;
+            // PRIMARY IMAGE
 
+            const primaryPreview = document.getElementById('primaryPreview');
 
-            setupDropzone(
-                'primaryDrop',
-                'primaryInput',
-                function (files) {
+            if (primaryPreview) {
+                const primaryPlaceholderHtml = primaryPreview.innerHTML;
 
-                    if (!files.length) {
-                        return;
-                    }
+                setupDropzone('primaryDrop', 'primaryInput', function (files) {
+                    if (!files.length) return;
 
-                    var reader = new FileReader();
+                    const reader = new FileReader();
 
                     reader.onload = function (e) {
-
-                        var preview =
-                            document.getElementById('primaryPreview');
+                        const preview = document.getElementById('primaryPreview');
 
                         preview.innerHTML =
                             '<div class="epx-preview-wrap">' +
-
-                            '<img src="' +
-                            e.target.result +
-                            '" class="epx-preview-img" />' +
-
-                            '<button type="button" ' +
-                            'class="epx-remove-x" ' +
-                            'id="primaryRemoveBtn" ' +
-                            'aria-label="Remove selected cover image">' +
-
-                            '×' +
-
-                            '</button>' +
-
+                                '<img src="' + e.target.result + '" class="epx-preview-img" />' +
+                                '<button type="button" class="epx-remove-x" id="primaryRemoveBtn" aria-label="Remove selected cover image">×</button>' +
                             '</div>' +
+                            '<span class="epx-file-chip">' + files[0].name + '</span>';
 
-                            '<span class="epx-file-chip">' +
-                            files[0].name +
-                            '</span>';
-
-
-                        document
-                            .getElementById('primaryRemoveBtn')
-                            .addEventListener(
-                                'click',
-                                function (e) {
-
-                                    e.preventDefault();
-                                    e.stopPropagation();
-
-                                    var primaryInput =
-                                        document.getElementById(
-                                            'primaryInput'
-                                        );
-
-                                    primaryInput.value = '';
-
-                                    document.getElementById(
-                                        'primaryPreview'
-                                    ).innerHTML =
-                                        primaryPlaceholderHtml;
-
-                                }
-                            );
-
-                    };
-
-                    reader.readAsDataURL(files[0]);
-
-                }
-            );
-
-
-            // =========================================================
-            // GALLERY
-            // =========================================================
-
-            (function setupGalleryQueue() {
-
-                var drop =
-                    document.getElementById('galleryDrop');
-
-                var input =
-                    document.getElementById('galleryInput');
-
-                var text =
-                    document.getElementById('galleryText');
-
-                var queueList =
-                    document.getElementById('galleryQueueList');
-
-                var altInputsHost =
-                    document.getElementById(
-                        'galleryAltTextInputs'
-                    );
-
-                if (!drop || !input) {
-                    return;
-                }
-
-
-                var queue = [];
-
-
-                function keyOf(file) {
-
-                    return file.name +
-                        '|' +
-                        file.size +
-                        '|' +
-                        file.lastModified;
-
-                }
-
-
-                function syncFileInput() {
-
-                    var dt = new DataTransfer();
-
-                    queue.forEach(function (item) {
-
-                        dt.items.add(item.file);
-
-                    });
-
-                    input.files = dt.files;
-
-                }
-
-
-                function syncAltTextInputs() {
-
-                    altInputsHost.innerHTML = '';
-
-                    queue.forEach(function (item) {
-
-                        var hidden =
-                            document.createElement('input');
-
-                        hidden.type = 'hidden';
-
-                        hidden.name = 'GalleryAltTexts';
-
-                        hidden.value =
-                            item.altText || '';
-
-                        altInputsHost.appendChild(hidden);
-
-                    });
-
-                }
-
-
-                function render() {
-
-                    text.textContent =
-                        queue.length
-                            ? queue.length +
-                              ' image' +
-                              (queue.length > 1 ? 's' : '') +
-                              ' queued — click to add more'
-                            : 'Click to add images — click again to add more';
-
-
-                    queueList.innerHTML = '';
-
-
-                    queue.forEach(function (item, idx) {
-
-                        var row =
-                            document.createElement('div');
-
-                        row.className =
-                            'epx-queue-item';
-
-
-                        var name =
-                            document.createElement('span');
-
-                        name.className =
-                            'epx-queue-name';
-
-                        name.title =
-                            item.file.name;
-
-                        name.textContent =
-                            item.file.name;
-
-                        row.appendChild(name);
-
-
-                        var altInput =
-                            document.createElement('input');
-
-                        altInput.type = 'text';
-
-                        altInput.className =
-                            'epx-queue-alt';
-
-                        altInput.placeholder =
-                            'Alt text for this image (optional)';
-
-                        altInput.value =
-                            item.altText || '';
-
-
-                        altInput.addEventListener(
-                            'input',
-                            function () {
-
-                                queue[idx].altText =
-                                    altInput.value;
-
-                                syncAltTextInputs();
-
-                            }
-                        );
-
-
-                        row.appendChild(altInput);
-
-
-                        var removeBtn =
-                            document.createElement('button');
-
-                        removeBtn.type = 'button';
-
-                        removeBtn.className =
-                            'epx-queue-remove';
-
-                        removeBtn.setAttribute(
-                            'aria-label',
-                            'Remove ' + item.file.name
-                        );
-
-                        removeBtn.textContent = '×';
-
-
-                        removeBtn.addEventListener(
-                            'click',
-                            function (e) {
-
+                        document.getElementById('primaryRemoveBtn')
+                            .addEventListener('click', function (e) {
                                 e.preventDefault();
                                 e.stopPropagation();
 
-                                queue.splice(idx, 1);
+                                document.getElementById('primaryInput').value = '';
+                                document.getElementById('primaryPreview').innerHTML =
+                                    primaryPlaceholderHtml;
+                            });
+                    };
 
-                                syncFileInput();
-                                syncAltTextInputs();
-
-                                render();
-
-                            }
-                        );
+                    reader.readAsDataURL(files[0]);
+                });
+            }
 
 
-                        row.appendChild(removeBtn);
+            // GALLERY QUEUE
 
-                        queueList.appendChild(row);
+            (function setupGalleryQueue() {
+                const drop = document.getElementById('galleryDrop');
+                const input = document.getElementById('galleryInput');
+                const text = document.getElementById('galleryText');
+                const queueList = document.getElementById('galleryQueueList');
+                const altInputsHost = document.getElementById('galleryAltTextInputs');
 
-                    });
+                if (!drop || !input) return;
 
+                let queue = [];
+
+                function keyOf(file) {
+                    return file.name + '|' + file.size + '|' + file.lastModified;
                 }
 
+                function syncFileInput() {
+                    const dt = new DataTransfer();
+
+                    queue.forEach(function (item) {
+                        dt.items.add(item.file);
+                    });
+
+                    input.files = dt.files;
+                }
+
+                function syncAltTextInputs() {
+                    altInputsHost.innerHTML = '';
+
+                    queue.forEach(function (item) {
+                        const hidden = document.createElement('input');
+
+                        hidden.type = 'hidden';
+                        hidden.name = 'GalleryAltTexts';
+                        hidden.value = item.altText || '';
+
+                        altInputsHost.appendChild(hidden);
+                    });
+                }
+
+                function render() {
+                    text.textContent = queue.length
+                        ? queue.length + ' image' + (queue.length > 1 ? 's' : '') + ' queued — click to add more'
+                        : 'Click to add images — click again to add more';
+
+                    queueList.innerHTML = '';
+
+                    queue.forEach(function (item, idx) {
+                        const row = document.createElement('div');
+                        row.className = 'epx-queue-item';
+
+                        const name = document.createElement('span');
+                        name.className = 'epx-queue-name';
+                        name.title = item.file.name;
+                        name.textContent = item.file.name;
+
+                        row.appendChild(name);
+
+                        const altInput = document.createElement('input');
+                        altInput.type = 'text';
+                        altInput.className = 'epx-queue-alt';
+                        altInput.placeholder = 'Alt text for this image (optional)';
+                        altInput.value = item.altText || '';
+
+                        altInput.addEventListener('input', function () {
+                            queue[idx].altText = altInput.value;
+                            syncAltTextInputs();
+                        });
+
+                        row.appendChild(altInput);
+
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'epx-queue-remove';
+                        removeBtn.setAttribute('aria-label', 'Remove ' + item.file.name);
+                        removeBtn.textContent = '×';
+
+                        removeBtn.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+
+                            queue.splice(idx, 1);
+
+                            syncFileInput();
+                            syncAltTextInputs();
+                            render();
+                        });
+
+                        row.appendChild(removeBtn);
+                        queueList.appendChild(row);
+                    });
+                }
 
                 function addFiles(fileList) {
+                    Array.from(fileList).forEach(function (file) {
+                        const key = keyOf(file);
 
-                    Array.from(fileList).forEach(
-                        function (file) {
-
-                            var key =
-                                keyOf(file);
-
-                            if (
-                                !queue.some(
-                                    function (item) {
-
-                                        return keyOf(item.file) === key;
-
-                                    }
-                                )
-                            ) {
-
-                                queue.push({
-                                    file: file,
-                                    altText: ''
-                                });
-
-                            }
-
+                        if (!queue.some(function (item) {
+                            return keyOf(item.file) === key;
+                        })) {
+                            queue.push({
+                                file: file,
+                                altText: ''
+                            });
                         }
-                    );
-
+                    });
 
                     syncFileInput();
                     syncAltTextInputs();
-
                     render();
-
                 }
 
+                ['dragenter', 'dragover'].forEach(function (evt) {
+                    drop.addEventListener(evt, function (e) {
+                        e.preventDefault();
+                        drop.classList.add('epx-drag');
+                    });
+                });
 
-                ['dragenter', 'dragover'].forEach(
-                    function (evt) {
+                ['dragleave', 'drop'].forEach(function (evt) {
+                    drop.addEventListener(evt, function (e) {
+                        e.preventDefault();
+                        drop.classList.remove('epx-drag');
+                    });
+                });
 
-                        drop.addEventListener(
-                            evt,
-                            function (e) {
-
-                                e.preventDefault();
-
-                                drop.classList.add(
-                                    'epx-drag'
-                                );
-
-                            }
-                        );
-
+                drop.addEventListener('drop', function (e) {
+                    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+                        addFiles(e.dataTransfer.files);
                     }
-                );
+                });
 
+                input.addEventListener('click', function () {
+                    input.value = '';
+                });
 
-                ['dragleave', 'drop'].forEach(
-                    function (evt) {
-
-                        drop.addEventListener(
-                            evt,
-                            function (e) {
-
-                                e.preventDefault();
-
-                                drop.classList.remove(
-                                    'epx-drag'
-                                );
-
-                            }
-                        );
-
+                input.addEventListener('change', function () {
+                    if (input.files && input.files.length) {
+                        addFiles(input.files);
                     }
-                );
-
-
-                drop.addEventListener(
-                    'drop',
-                    function (e) {
-
-                        if (
-                            e.dataTransfer.files &&
-                            e.dataTransfer.files.length
-                        ) {
-
-                            addFiles(
-                                e.dataTransfer.files
-                            );
-
-                        }
-
-                    }
-                );
-
-
-                input.addEventListener(
-                    'click',
-                    function () {
-
-                        input.value = '';
-
-                    }
-                );
-
-
-                input.addEventListener(
-                    'change',
-                    function () {
-
-                        if (
-                            input.files &&
-                            input.files.length
-                        ) {
-
-                            addFiles(input.files);
-
-                        }
-
-                    }
-                );
-
+                });
 
             })();
 
+        })();
 
-            // =========================================================
-            // SALE PRICE VALIDATION
-            // =========================================================
 
-            document.addEventListener(
-                "DOMContentLoaded",
-                function () {
+        // =========================================================
+        // SALE PRICE VALIDATION
+        // =========================================================
 
-                    const priceInput =
-                        document.getElementById(
-                            "Product_Price"
+        (function setupSalePriceValidation() {
+            const priceInput = document.getElementById('Product_Price');
+            const salePriceInput = document.getElementById('Product_SalePrice');
+            const salePriceError = document.getElementById('salePriceError');
+            const salePriceWrapper = document.getElementById('salePriceWrapper');
+
+            if (!priceInput || !salePriceInput || !salePriceError || !salePriceWrapper) {
+                return;
+            }
+
+            function clearSalePriceError() {
+                salePriceError.textContent = '';
+
+                salePriceInput.classList.remove('epx-sale-invalid');
+                salePriceWrapper.classList.remove('epx-sale-invalid');
+            }
+
+            function validateSalePrice() {
+                const price = parseFloat(priceInput.value);
+                const salePrice = parseFloat(salePriceInput.value);
+
+                // Empty sale price is allowed.
+                if (salePriceInput.value === '' || isNaN(salePrice)) {
+                    clearSalePriceError();
+                    return true;
+                }
+
+                if (salePrice <= 0) {
+                    salePriceError.textContent =
+                        'Sale price must be greater than zero.';
+
+                    salePriceInput.classList.add('epx-sale-invalid');
+                    salePriceWrapper.classList.add('epx-sale-invalid');
+
+                    return false;
+                }
+
+                if (!isNaN(price) && salePrice >= price) {
+                    salePriceError.textContent =
+                        'Sale price must be lower than the regular price.';
+
+                    salePriceInput.classList.add('epx-sale-invalid');
+                    salePriceWrapper.classList.add('epx-sale-invalid');
+
+                    return false;
+                }
+
+                clearSalePriceError();
+                return true;
+            }
+
+            salePriceInput.addEventListener('input', validateSalePrice);
+            priceInput.addEventListener('input', validateSalePrice);
+
+            validateSalePrice();
+
+            // Expose validation to the AJAX submit handler.
+            window.validateCreateSalePrice = validateSalePrice;
+        })();
+
+
+        // =========================================================
+        // VALIDATION SUMMARY HELPERS
+        // =========================================================
+
+        function clearCreateValidationErrors() {
+            const form = document.getElementById('createProductForm');
+            const summary = document.getElementById('createValidationSummary');
+
+            if (summary) {
+                summary.innerHTML = '';
+            }
+
+            if (!form) return;
+
+            form.querySelectorAll('[data-valmsg-for]').forEach(function (element) {
+                element.textContent = '';
+                element.classList.remove('field-validation-error');
+                element.classList.add('field-validation-valid');
+            });
+        }
+
+
+        function displayCreateValidationErrors(errors) {
+            const form = document.getElementById('createProductForm');
+            const summary = document.getElementById('createValidationSummary');
+
+            if (!form || !summary) return;
+
+            summary.innerHTML = '';
+
+            const messages = [];
+
+            Object.entries(errors || {}).forEach(function ([key, fieldErrors]) {
+                (fieldErrors || []).forEach(function (message) {
+                    messages.push(message);
+
+                    const fieldMessage = Array.from(
+                        form.querySelectorAll('[data-valmsg-for]')
+                    ).find(function (element) {
+                        return element.getAttribute('data-valmsg-for') === key;
+                    });
+
+                    if (fieldMessage) {
+                        fieldMessage.textContent = message;
+                        fieldMessage.classList.remove('field-validation-valid');
+                        fieldMessage.classList.add('field-validation-error');
+                    }
+                });
+            });
+
+            if (messages.length === 0) {
+                messages.push('Please check the form and try again.');
+            }
+
+            const ul = document.createElement('ul');
+
+            messages.forEach(function (message) {
+                const li = document.createElement('li');
+                li.textContent = message;
+                ul.appendChild(li);
+            });
+
+            summary.appendChild(ul);
+            summary.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }
+
+
+        // =========================================================
+        // AJAX FORM SUBMISSION
+        // =========================================================
+
+        (function setupCreateProductAjax() {
+            const form = document.getElementById('createProductForm');
+
+            if (!form) return;
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+
+                clearCreateValidationErrors();
+
+                // Custom sale price validation.
+                if (window.validateCreateSalePrice &&
+                    !window.validateCreateSalePrice()) {
+
+                    document.getElementById('Product_SalePrice')?.focus();
+                    return;
+                }
+
+                // jQuery unobtrusive client-side validation.
+                if (window.jQuery &&
+                    window.jQuery(form).data('validator') &&
+                    !window.jQuery(form).valid()) {
+
+                    return;
+                }
+
+                const submitButton = document.getElementById('saveProductButton');
+                const originalButtonText = submitButton
+                    ? submitButton.textContent
+                    : '';
+
+                if (submitButton) {
+                    submitButton.disabled = true;
+                    submitButton.textContent = 'Saving...';
+                }
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+
+                    const contentType = response.headers.get('content-type') || '';
+
+                    if (!contentType.includes('application/json')) {
+                        throw new Error(
+                            'The server returned an unexpected response. Please refresh the page and try again.'
                         );
+                    }
 
-                    const salePriceInput =
-                        document.getElementById(
-                            "Product_SalePrice"
-                        );
+                    const result = await response.json();
 
-                    const salePriceError =
-                        document.getElementById(
-                            "salePriceError"
-                        );
-
-                    const salePriceWrapper =
-                        document.getElementById(
-                            "salePriceWrapper"
-                        );
-
-
-                    if (
-                        !priceInput ||
-                        !salePriceInput ||
-                        !salePriceError ||
-                        !salePriceWrapper
-                    ) {
+                    if (!response.ok || !result.success) {
+                        displayCreateValidationErrors(result.errors);
                         return;
                     }
 
-
-                    function clearSalePriceError() {
-
-                        salePriceError.textContent = '';
-
-                        salePriceInput.classList.remove(
-                            'epx-sale-invalid'
-                        );
-
-                        salePriceWrapper.classList.remove(
-                            'epx-sale-invalid'
-                        );
-
+                    if (result.redirectUrl) {
+                        window.location.href = result.redirectUrl;
+                    } else {
+                        window.location.reload();
                     }
-
-
-                    function validateSalePrice() {
-
-                        const price =
-                            parseFloat(
-                                priceInput.value
-                            );
-
-                        const salePrice =
-                            parseFloat(
-                                salePriceInput.value
-                            );
-
-
-                        // Empty sale price is allowed.
-                        if (
-                            salePriceInput.value === '' ||
-                            isNaN(salePrice)
-                        ) {
-
-                            clearSalePriceError();
-
-                            return true;
-
-                        }
-
-
-                        if (salePrice <= 0) {
-
-                            salePriceError.textContent =
-                                'Sale price must be greater than zero.';
-
-                            salePriceInput.classList.add(
-                                'epx-sale-invalid'
-                            );
-
-                            salePriceWrapper.classList.add(
-                                'epx-sale-invalid'
-                            );
-
-                            return false;
-
-                        }
-
-
-                        if (
-                            !isNaN(price) &&
-                            salePrice >= price
-                        ) {
-
-                            salePriceError.textContent =
-                                'Sale price must be lower than the regular price.';
-
-                            salePriceInput.classList.add(
-                                'epx-sale-invalid'
-                            );
-
-                            salePriceWrapper.classList.add(
-                                'epx-sale-invalid'
-                            );
-
-                            return false;
-
-                        }
-
-
-                        clearSalePriceError();
-
-                        return true;
-
-                    }
-
-
-                    salePriceInput.addEventListener(
-                        'input',
-                        validateSalePrice
-                    );
-
-
-                    priceInput.addEventListener(
-                        'input',
-                        validateSalePrice
-                    );
-
-
-                    const form =
-                        salePriceInput.closest('form');
-
-
-                    if (form) {
-
-                        form.addEventListener(
-                            'submit',
-                            function (event) {
-
-                                if (!validateSalePrice()) {
-
-                                    event.preventDefault();
-
-                                    salePriceInput.focus();
-
-                                }
-
-                            }
-                        );
-
-                    }
-
-
-                    validateSalePrice();
-
                 }
-            );
+                catch (error) {
+                    console.error('Create product error:', error);
 
+                    displayCreateValidationErrors({
+                        '': [
+                            error.message ||
+                            'An unexpected error occurred. Please try again.'
+                        ]
+                    });
+                }
+                finally {
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                        submitButton.textContent = originalButtonText;
+                    }
+                }
+            });
         })();
 
     </script>
 }
-

@@ -583,14 +583,16 @@
          PRODUCT EDIT FORM
     ========================= -->
 
-    <form asp-action="Edit"
-          asp-route-slug="@Model.OriginalSlug"
-          method="post"
-          enctype="multipart/form-data">
+<form asp-action="Edit"
+      asp-route-slug="@Model.OriginalSlug"
+      method="post"
+      enctype="multipart/form-data"
+      id="editProductForm">
 
-        <div asp-validation-summary="All"
-             class="epx-validation-summary">
-        </div>
+<div asp-validation-summary="All"
+     class="epx-validation-summary"
+     id="editValidationSummary">
+</div>
 
 
         <div class="epx-grid">
@@ -1857,5 +1859,169 @@
         })();
 
     </script>
+
+<script>
+    (function () {
+
+        const form = document.getElementById('editProductForm');
+
+        if (!form) return;
+
+        const summary = document.getElementById('editValidationSummary');
+
+        form.addEventListener('submit', async function (event) {
+
+            event.preventDefault();
+
+            // Clear previous server-side errors
+            if (summary) {
+                summary.innerHTML = '';
+            }
+
+            form.querySelectorAll('[data-valmsg-for]').forEach(element => {
+                element.textContent = '';
+                element.classList.remove('field-validation-error');
+                element.classList.add('field-validation-valid');
+            });
+
+            // Validate sale price
+            const priceInput = document.getElementById('Product_Price');
+            const salePriceInput = document.getElementById('Product_SalePrice');
+            const salePriceError = document.getElementById('salePriceError');
+
+            const price = parseFloat(priceInput?.value);
+            const salePriceValue = salePriceInput?.value;
+
+            if (salePriceValue !== undefined && salePriceValue !== '') {
+
+                const salePrice = parseFloat(salePriceValue);
+
+                if (
+                    isNaN(salePrice) ||
+                    salePrice <= 0 ||
+                    (!isNaN(price) && salePrice >= price)
+                ) {
+                    if (salePriceError) {
+                        salePriceError.textContent =
+                            'Sale price must be greater than zero and lower than the regular price.';
+                    }
+
+                    salePriceInput?.focus();
+                    return;
+                }
+            }
+
+            // jQuery unobtrusive validation
+            if (
+                window.jQuery &&
+                window.jQuery(form).data('validator') &&
+                !window.jQuery(form).valid()
+            ) {
+                return;
+            }
+
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            const originalButtonText = submitButton?.textContent;
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Saving...';
+            }
+
+            try {
+
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+
+                    displayErrors(result.errors);
+
+                    return;
+                }
+
+                // Redirect after successful update
+                window.location.href = result.redirectUrl;
+
+            }
+            catch (error) {
+
+                console.error('Edit product error:', error);
+
+                if (summary) {
+                    summary.innerHTML =
+                        '<ul><li>An unexpected error occurred. Please try again.</li></ul>';
+                }
+
+            }
+            finally {
+
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalButtonText;
+                }
+
+            }
+
+        });
+
+
+        function displayErrors(errors) {
+
+            if (!errors) return;
+
+            const messages = [];
+
+            Object.entries(errors).forEach(([key, fieldErrors]) => {
+
+                fieldErrors.forEach(message => {
+
+                    messages.push(message);
+
+                    const field = form.querySelector(
+                        `[data-valmsg-for="${key}"]`
+                    );
+
+                    if (field) {
+                        field.textContent = message;
+                        field.classList.remove('field-validation-valid');
+                        field.classList.add('field-validation-error');
+                    }
+
+                });
+
+            });
+
+            if (summary && messages.length > 0) {
+
+                const ul = document.createElement('ul');
+
+                messages.forEach(message => {
+
+                    const li = document.createElement('li');
+                    li.textContent = message;
+
+                    ul.appendChild(li);
+
+                });
+
+                summary.innerHTML = '';
+                summary.appendChild(ul);
+
+            }
+
+        }
+
+    })();
+</script>
+
 }
 

@@ -54,56 +54,109 @@ public class ProductsController : Controller
         return View(model);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create(AdminCreateProductViewModel model)
+   [HttpPost]
+public async Task<IActionResult> Create(AdminCreateProductViewModel model)
+{
+    bool isAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
+    if (!ModelState.IsValid)
     {
-        if (!ModelState.IsValid)
+        if (isAjax)
         {
-            model.Categories = await _categoryService.GetAllAsync();
-            return View("Create", model);
+            return BadRequest(new
+            {
+                success = false,
+                errors = GetValidationErrors()
+            });
         }
 
-        AdminProductDto createdProduct;
-
-        try
-        {
-            createdProduct = await _productService.CreateAsync(
-                model.Product,
-                model.ImageFile);
-        }
-        catch (ApiException ex)
-        {
-            AddProductError(ex.Message);
-            model.Categories = await _categoryService.GetAllAsync();
-            return View("Create", model);
-        }
-        catch (HttpRequestException)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "The product could not be saved. Please check the values and try again.");
-
-            model.Categories = await _categoryService.GetAllAsync();
-            return View("Create", model);
-        }
-
-        try
-        {
-            await UploadGalleryImagesAsync(createdProduct.Id, model);
-        }
-        catch (Exception)
-        {
-            TempData["ErrorMessage"] =
-                "Product was created, but some gallery images failed to upload. You can add them here.";
-
-            return string.IsNullOrWhiteSpace(createdProduct.Slug)
-                ? RedirectToAction(nameof(Index))
-                : RedirectToAction(nameof(Edit), new { slug = createdProduct.Slug });
-        }
-
-        TempData["SuccessMessage"] = "Product created successfully.";
-        return RedirectToAction(nameof(Index));
+        model.Categories = await _categoryService.GetAllAsync();
+        return View("Create", model);
     }
+
+    AdminProductDto createdProduct;
+
+    try
+    {
+        createdProduct = await _productService.CreateAsync(
+            model.Product,
+            model.ImageFile);
+    }
+    catch (ApiException ex)
+    {
+        AddProductError(ex.Message);
+
+        if (isAjax)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errors = GetValidationErrors()
+            });
+        }
+
+        model.Categories = await _categoryService.GetAllAsync();
+        return View("Create", model);
+    }
+    catch (HttpRequestException)
+    {
+        ModelState.AddModelError(
+            string.Empty,
+            "The product could not be saved. Please check the values and try again.");
+
+        if (isAjax)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errors = GetValidationErrors()
+            });
+        }
+
+        model.Categories = await _categoryService.GetAllAsync();
+        return View("Create", model);
+    }
+
+    try
+    {
+        await UploadGalleryImagesAsync(createdProduct.Id, model);
+    }
+    catch (Exception)
+    {
+        TempData["ErrorMessage"] =
+            "Product was created, but some gallery images failed to upload. You can add them here.";
+
+        var editUrl = string.IsNullOrWhiteSpace(createdProduct.Slug)
+            ? Url.Action(nameof(Index))
+            : Url.Action(nameof(Edit), new { slug = createdProduct.Slug });
+
+        if (isAjax)
+        {
+            return Ok(new
+            {
+                success = true,
+                redirectUrl = editUrl
+            });
+        }
+
+        return string.IsNullOrWhiteSpace(createdProduct.Slug)
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Edit), new { slug = createdProduct.Slug });
+    }
+
+    TempData["SuccessMessage"] = "Product created successfully.";
+
+    if (isAjax)
+    {
+        return Ok(new
+        {
+            success = true,
+            redirectUrl = Url.Action(nameof(Index))
+        });
+    }
+
+    return RedirectToAction(nameof(Index));
+}
 
     [HttpGet("Admin/Products/Edit/{slug}")]
     public async Task<IActionResult> Edit(string slug)
@@ -125,45 +178,92 @@ public class ProductsController : Controller
         return View(model);
     }
 
-    [HttpPost("Admin/Products/Edit/{slug}")]
-    public async Task<IActionResult> Edit(
-        string slug,
-        AdminEditProductViewModel model)
+   
+[HttpPost("Admin/Products/Edit/{slug}")]
+public async Task<IActionResult> Edit(
+    string slug,
+    AdminEditProductViewModel model)
+{
+    bool isAjax =
+        Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
+    if (!ModelState.IsValid)
     {
-        if (!ModelState.IsValid)
+        if (isAjax)
         {
-            return await ReloadEditViewAsync(slug, model);
+            return BadRequest(new
+            {
+                success = false,
+                errors = GetValidationErrors()
+            });
         }
 
-        AdminProductDto updated;
-
-        try
-        {
-            updated = await _productService.UpdateAsync(
-                slug,
-                model.Product,
-                model.ImageFile);
-        }
-        catch (ApiException ex)
-        {
-            AddProductError(ex.Message);
-            return await ReloadEditViewAsync(slug, model);
-        }
-        catch (HttpRequestException)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "The product could not be saved. Please check the values and try again.");
-
-            return await ReloadEditViewAsync(slug, model);
-        }
-
-        TempData["SuccessMessage"] = "Product updated successfully.";
-
-        var currentSlug = string.IsNullOrWhiteSpace(updated.Slug) ? slug : updated.Slug;
-
-        return RedirectToAction(nameof(Edit), new { slug = currentSlug });
+        return await ReloadEditViewAsync(slug, model);
     }
+
+    AdminProductDto updated;
+
+    try
+    {
+        updated = await _productService.UpdateAsync(
+            slug,
+            model.Product,
+            model.ImageFile);
+    }
+    catch (ApiException ex)
+    {
+        AddProductError(ex.Message);
+
+        if (isAjax)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errors = GetValidationErrors()
+            });
+        }
+
+        return await ReloadEditViewAsync(slug, model);
+    }
+    catch (HttpRequestException)
+    {
+        ModelState.AddModelError(
+            string.Empty,
+            "The product could not be saved. Please check the values and try again.");
+
+        if (isAjax)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                errors = GetValidationErrors()
+            });
+        }
+
+        return await ReloadEditViewAsync(slug, model);
+    }
+
+    TempData["SuccessMessage"] = "Product updated successfully.";
+
+    var currentSlug = string.IsNullOrWhiteSpace(updated.Slug)
+        ? slug
+        : updated.Slug;
+
+    var redirectUrl = Url.Action(
+        nameof(Edit),
+        new { slug = currentSlug });
+
+    if (isAjax)
+    {
+        return Ok(new
+        {
+            success = true,
+            redirectUrl
+        });
+    }
+
+    return RedirectToAction(nameof(Edit), new { slug = currentSlug });
+}
 
     [HttpPost]
     public async Task<IActionResult> Delete(int id)
@@ -280,6 +380,20 @@ public class ProductsController : Controller
             ? RedirectToAction(nameof(Index))
             : RedirectToAction(nameof(Edit), new { slug = product.Slug });
     }
+
+private Dictionary<string, string[]> GetValidationErrors()
+{
+    return ModelState
+        .Where(x => x.Value?.Errors.Count > 0)
+        .ToDictionary(
+            x => x.Key,
+            x => x.Value!.Errors
+                .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage)
+                    ? "The provided value is invalid."
+                    : e.ErrorMessage)
+                .ToArray()
+        );
+}
 
     private async Task UploadGalleryImagesAsync(
         int productId,
