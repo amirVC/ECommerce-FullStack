@@ -17,13 +17,17 @@ public class DeliveryMethodsController : Controller
     public async Task<IActionResult> Index()
     {
         var methods = await _service.GetAllAsync();
+
         return View(methods);
     }
 
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new CreateDeliveryMethodDto { IsActive = true });
+        return View(new CreateDeliveryMethodDto
+        {
+            IsActive = true
+        });
     }
 
     [HttpPost]
@@ -31,17 +35,23 @@ public class DeliveryMethodsController : Controller
     public async Task<IActionResult> Create(CreateDeliveryMethodDto dto)
     {
         if (!ModelState.IsValid)
+        {
             return View(dto);
+        }
 
         var created = await _service.CreateAsync(dto);
 
         if (created == null)
         {
-            ModelState.AddModelError("", "Could not create the delivery method.");
+            ModelState.AddModelError(
+                string.Empty,
+                "Could not create the delivery method.");
+
             return View(dto);
         }
 
-        TempData["Success"] = "Delivery method created.";
+        TempData["Success"] = "Delivery method created successfully.";
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -65,16 +75,20 @@ public class DeliveryMethodsController : Controller
         };
 
         ViewBag.PublicId = id;
+
         return View(dto);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(Guid id, UpdateDeliveryMethodDto dto)
+    public async Task<IActionResult> Edit(
+        Guid id,
+        UpdateDeliveryMethodDto dto)
     {
         if (!ModelState.IsValid)
         {
             ViewBag.PublicId = id;
+
             return View(dto);
         }
 
@@ -82,12 +96,17 @@ public class DeliveryMethodsController : Controller
 
         if (updated == null)
         {
-            ModelState.AddModelError("", "Could not update the delivery method.");
+            ModelState.AddModelError(
+                string.Empty,
+                "Could not update the delivery method.");
+
             ViewBag.PublicId = id;
+
             return View(dto);
         }
 
-        TempData["Success"] = "Delivery method updated.";
+        TempData["Success"] = "Delivery method updated successfully.";
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -97,7 +116,8 @@ public class DeliveryMethodsController : Controller
     {
         await _service.DeleteAsync(id);
 
-        TempData["Success"] = "Delivery method deleted.";
+        TempData["Success"] = "Delivery method deleted successfully.";
+
         return RedirectToAction(nameof(Index));
     }
 }

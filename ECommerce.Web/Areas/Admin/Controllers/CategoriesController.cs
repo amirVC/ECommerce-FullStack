@@ -2,6 +2,7 @@
 using ECommerce.Web.Interfaces;
 using ECommerce.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.RegularExpressions;
 
 namespace ECommerce.Web.Areas.Admin.Controllers;
 
@@ -10,13 +11,11 @@ public class CategoriesController : Controller
 {
     private readonly IAdminCategoryService _categoryService;
 
-    public CategoriesController(
-        IAdminCategoryService categoryService)
+    public CategoriesController(IAdminCategoryService categoryService)
     {
         _categoryService = categoryService;
     }
 
-    // GET: /Admin/Categories
     public async Task<IActionResult> Index()
     {
         var categories = await _categoryService.GetAllAsync();
@@ -28,27 +27,93 @@ public class CategoriesController : Controller
         return View(categories);
     }
 
-    // GET: /Admin/Categories/Create
+    [HttpGet]
     public IActionResult Create()
     {
         return View(new AdminCreateCategoryViewModel());
     }
 
-    // POST: /Admin/Categories/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(
-        AdminCreateCategoryViewModel model)
+    public async Task<IActionResult> Create(AdminCreateCategoryViewModel model)
     {
+        model.Category ??= new AdminCreateCategoryDto();
+
+        // Generate slug automatically when the slug field is empty.
+        if (string.IsNullOrWhiteSpace(model.Category.Slug))
+        {
+            var generatedSlug = GenerateSlug(model.Category.Name);
+
+            model.Category.Slug = generatedSlug;
+
+            // The original empty slug generated a Required validation error.
+            // Remove it because we have generated the slug ourselves.
+            ModelState.Remove("Category.Slug");
+
+            // A slug cannot be generated from an empty or unsupported name.
+            if (string.IsNullOrWhiteSpace(generatedSlug) &&
+                !string.IsNullOrWhiteSpace(model.Category.Name))
+            {
+                ModelState.AddModelError(
+                    "Category.Slug",
+                    "A valid slug could not be generated. Please enter a slug manually.");
+            }
+        }
+
         if (!ModelState.IsValid)
+        {
+            if (IsAjaxRequest())
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    errors = GetModelStateErrors()
+                });
+            }
+
             return View(model);
+        }
 
-        await _categoryService.CreateAsync(model.Category);
+        try
+        {
+            var createdCategory = await _categoryService.CreateAsync(
+                model.Category);
 
-        return RedirectToAction(nameof(Index));
+            const string message = "Category created successfully.";
+
+            if (IsAjaxRequest())
+            {
+                return Json(new
+                {
+                    success = true,
+                    message,
+                    category = createdCategory
+                });
+            }
+
+            TempData["Success"] = message;
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception)
+        {
+            if (IsAjaxRequest())
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Unable to create the category. Please check your information and try again."
+                });
+            }
+
+            ModelState.AddModelError(
+                string.Empty,
+                "Unable to create the category. Please try again.");
+
+            return View(model);
+        }
     }
 
-    // GET: /Admin/Categories/Edit/{slug}
     [HttpGet("Edit/{slug}")]
     public async Task<IActionResult> Edit(string slug)
     {
@@ -77,7 +142,6 @@ public class CategoriesController : Controller
         return View(model);
     }
 
-    // POST: /Admin/Categories/Edit/{slug}
     [HttpPost("Edit/{slug}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -89,16 +153,63 @@ public class CategoriesController : Controller
 
         if (!ModelState.IsValid)
         {
+            if (IsAjaxRequest())
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    errors = GetModelStateErrors()
+                });
+            }
+
             ViewBag.Slug = slug;
+
             return View(model);
         }
 
-        await _categoryService.UpdateAsync(slug, model.Category);
+        try
+        {
+            var updatedCategory = await _categoryService.UpdateAsync(
+                slug,
+                model.Category);
 
-        return RedirectToAction(nameof(Index));
+            const string message = "Category updated successfully.";
+
+            if (IsAjaxRequest())
+            {
+                return Json(new
+                {
+                    success = true,
+                    message,
+                    category = updatedCategory
+                });
+            }
+
+            TempData["Success"] = message;
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception)
+        {
+            if (IsAjaxRequest())
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Unable to update the category. Please try again."
+                });
+            }
+
+            ViewBag.Slug = slug;
+
+            ModelState.AddModelError(
+                string.Empty,
+                "Unable to update the category. Please try again.");
+
+            return View(model);
+        }
     }
 
-    // POST: /Admin/Categories/DeleteIcon/{slug}
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteIcon(string slug)
@@ -110,25 +221,80 @@ public class CategoriesController : Controller
         {
             await _categoryService.DeleteIconAsync(slug);
 
-            TempData["Success"] =
-                "Category icon deleted successfully.";
+            const string message = "Category icon deleted successfully.";
+
+            if (IsAjaxRequest())
+            {
+                return Json(new
+                {
+                    success = true,
+                    message
+                });
+            }
+
+            TempData["Success"] = message;
         }
         catch (Exception)
         {
-            TempData["Error"] =
-                "Unable to delete category icon.";
+            if (IsAjaxRequest())
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Unable to delete the category icon."
+                });
+            }
+
+            TempData["Error"] = "Unable to delete category icon.";
         }
 
         return RedirectToAction(nameof(Edit), new { slug });
     }
 
-    // POST: /Admin/Categories/Delete
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
         await _categoryService.DeleteAsync(id);
 
+        TempData["Success"] = "Category deleted successfully.";
+
         return RedirectToAction(nameof(Index));
+    }
+
+    private bool IsAjaxRequest()
+    {
+        return Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+    }
+
+    private Dictionary<string, string[]> GetModelStateErrors()
+    {
+        return ModelState
+            .Where(x => x.Value != null && x.Value.Errors.Count > 0)
+            .ToDictionary(
+                x => x.Key,
+                x => x.Value!.Errors
+                    .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage)
+                        ? "Invalid value."
+                        : e.ErrorMessage)
+                    .ToArray()
+            );
+    }
+
+    private static string GenerateSlug(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        value = value.Trim().ToLowerInvariant();
+
+        value = value.Replace("'", "")
+                     .Replace("’", "");
+
+        value = Regex.Replace(value, @"[^a-z0-9\s-]", "");
+
+        value = Regex.Replace(value, @"[\s-]+", "-");
+
+        return value.Trim('-');
     }
 }

@@ -5,11 +5,10 @@ namespace ECommerce.Web.DTOs;
 
 public class AdminCreateCategoryDto
 {
-    [Required]
+    [Required(ErrorMessage = "Category name is required.")]
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 
-    [Required]
     [MaxLength(150)]
     [RegularExpression(
         @"^[a-z0-9]+(?:-[a-z0-9]+)*$",

@@ -28,7 +28,12 @@
 
         <div class="card-body">
 
-            <form asp-area="Admin"
+            <div id="formMessage"
+                 class="alert d-none"
+                 role="alert"></div>
+
+            <form id="categoryForm"
+                  asp-area="Admin"
                   asp-controller="Categories"
                   asp-action="Create"
                   method="post"
@@ -36,10 +41,11 @@
 
                 @Html.AntiForgeryToken()
 
-                <div asp-validation-summary="ModelOnly"
+                <div asp-validation-summary="All"
                      class="text-danger mb-3"></div>
 
                 <div class="mb-4">
+
                     <label asp-for="Category.Name"
                            class="form-label fw-semibold">
                         Category Name
@@ -47,24 +53,34 @@
 
                     <input asp-for="Category.Name"
                            class="form-control"
-                           placeholder="e.g. Men's Clothing" />
+                           placeholder="e.g. Men's Clothing"
+                           required
+                           maxlength="100" />
 
                     <span asp-validation-for="Category.Name"
                           class="text-danger"></span>
+
                 </div>
 
                 <div class="mb-4">
+
                     <label asp-for="Category.Slug"
                            class="form-label fw-semibold">
-                        URL Slug
+                        URL Slug (Optional)
                     </label>
 
                     <input asp-for="Category.Slug"
                            class="form-control"
-                           placeholder="e.g. mens-clothing" />
+                           placeholder="Leave empty to generate automatically" />
+
+                    <div class="form-text">
+                        If you leave this field empty, the URL slug will be generated
+                        automatically from the category name.
+                    </div>
 
                     <span asp-validation-for="Category.Slug"
                           class="text-danger"></span>
+
                 </div>
 
                 <hr />
@@ -72,6 +88,7 @@
                 <h5 class="mb-3">Category Icon</h5>
 
                 <div class="mb-3">
+
                     <label asp-for="Category.IconImageUrl"
                            class="form-label">
                         Icon Image URL
@@ -85,9 +102,14 @@
                     <div class="form-text">
                         Enter an image URL or upload an image below.
                     </div>
+
+                    <span asp-validation-for="Category.IconImageUrl"
+                          class="text-danger"></span>
+
                 </div>
 
                 <div class="mb-3">
+
                     <label asp-for="Category.IconImage"
                            class="form-label">
                         Upload Icon Image
@@ -106,6 +128,7 @@
                         Images are automatically converted to WebP.
                         Maximum size: 5 MB.
                     </div>
+
                 </div>
 
                 <div class="mb-3">
@@ -130,8 +153,7 @@
                         <button type="button"
                                 id="deleteIconButton"
                                 class="btn btn-outline-danger"
-                                style="display:none;"
-                                onclick="deleteCategoryIcon()">
+                                style="display:none;">
 
                             <i class="bi bi-trash"></i>
                             Delete Image
@@ -139,6 +161,7 @@
                         </button>
 
                     </div>
+
                 </div>
 
                 <hr />
@@ -151,8 +174,16 @@
                     </a>
 
                     <button type="submit"
+                            id="saveCategoryButton"
                             class="btn btn-success px-4">
-                        Save Category
+
+                        <span id="saveButtonText">Save Category</span>
+
+                        <span id="saveSpinner"
+                              class="spinner-border spinner-border-sm ms-2 d-none"
+                              role="status">
+                        </span>
+
                     </button>
 
                 </div>
@@ -168,18 +199,157 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+        const categoryForm = document.getElementById("categoryForm");
 
         const iconFile = document.getElementById("iconFile");
         const iconUrl = document.getElementById("iconUrl");
         const iconPreview = document.getElementById("iconPreview");
         const deleteIconButton = document.getElementById("deleteIconButton");
 
+        const formMessage = document.getElementById("formMessage");
+
+        const saveCategoryButton = document.getElementById("saveCategoryButton");
+        const saveButtonText = document.getElementById("saveButtonText");
+        const saveSpinner = document.getElementById("saveSpinner");
+
         let currentObjectUrl = null;
+
+        // -------------------------------
+        // MESSAGE
+        // -------------------------------
+
+        function showMessage(message, type) {
+
+            formMessage.textContent = message;
+
+            formMessage.className =
+                "alert alert-" + type;
+
+            formMessage.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest"
+            });
+        }
+
+        function hideMessage() {
+
+            formMessage.textContent = "";
+            formMessage.className = "alert d-none";
+
+        }
+
+        // -------------------------------
+        // VALIDATION
+        // -------------------------------
+
+        function clearValidationErrors() {
+
+            document.querySelectorAll("[data-valmsg-for]").forEach(element => {
+
+                element.textContent = "";
+
+                element.classList.remove("field-validation-error");
+                element.classList.add("field-validation-valid");
+
+            });
+
+            const summary = document.querySelector(
+                '[data-valmsg-summary="true"]'
+            );
+
+            if (summary) {
+
+                summary.innerHTML = "";
+                summary.classList.remove("validation-summary-errors");
+                summary.classList.add("validation-summary-valid");
+
+            }
+        }
+
+        function showValidationErrors(errors) {
+
+            clearValidationErrors();
+
+            const summary = document.querySelector(
+                '[data-valmsg-summary="true"]'
+            );
+
+            let allMessages = [];
+
+            Object.entries(errors).forEach(([key, messages]) => {
+
+                messages.forEach(message => allMessages.push(message));
+
+                const validationElement = Array.from(
+                    document.querySelectorAll("[data-valmsg-for]")
+                ).find(element =>
+                    element.getAttribute("data-valmsg-for") === key
+                );
+
+                if (validationElement) {
+
+                    validationElement.textContent = messages.join(" ");
+
+                    validationElement.classList.remove(
+                        "field-validation-valid"
+                    );
+
+                    validationElement.classList.add(
+                        "field-validation-error"
+                    );
+                }
+
+            });
+
+            if (summary && allMessages.length > 0) {
+
+                const ul = document.createElement("ul");
+
+                allMessages.forEach(message => {
+
+                    const li = document.createElement("li");
+
+                    li.textContent = message;
+
+                    ul.appendChild(li);
+
+                });
+
+                summary.innerHTML = "";
+                summary.appendChild(ul);
+
+                summary.classList.remove("validation-summary-valid");
+                summary.classList.add("validation-summary-errors");
+
+            }
+        }
+
+        // -------------------------------
+        // BUTTON LOADING
+        // -------------------------------
+
+        function setLoading(isLoading) {
+
+            saveCategoryButton.disabled = isLoading;
+
+            saveSpinner.classList.toggle("d-none", !isLoading);
+
+            saveButtonText.textContent = isLoading
+                ? "Saving..."
+                : "Save Category";
+
+        }
+
+        // -------------------------------
+        // IMAGE PREVIEW
+        // -------------------------------
 
         function showPreview(src) {
 
             iconPreview.src = src;
+
             iconPreview.style.display = "block";
+
             deleteIconButton.style.display = "inline-block";
 
         }
@@ -187,7 +357,9 @@
         function hidePreview() {
 
             iconPreview.src = "";
+
             iconPreview.style.display = "none";
+
             deleteIconButton.style.display = "none";
 
         }
@@ -197,6 +369,7 @@
             if (currentObjectUrl) {
 
                 URL.revokeObjectURL(currentObjectUrl);
+
                 currentObjectUrl = null;
 
             }
@@ -233,11 +406,33 @@
 
             const url = this.value.trim();
 
-            if (url) {
+            if (!url) {
 
-                showPreview(url);
+                hidePreview();
 
-            } else {
+                return;
+
+            }
+
+            try {
+
+                const parsedUrl = new URL(url);
+
+                if (
+                    parsedUrl.protocol !== "http:" &&
+                    parsedUrl.protocol !== "https:"
+                ) {
+
+                    hidePreview();
+
+                    return;
+
+                }
+
+                showPreview(parsedUrl.href);
+
+            }
+            catch {
 
                 hidePreview();
 
@@ -251,13 +446,11 @@
 
         });
 
-        function deleteCategoryIcon() {
+        // -------------------------------
+        // DELETE SELECTED ICON
+        // -------------------------------
 
-            const confirmed = confirm(
-                "Are you sure you want to remove this category icon?"
-            );
-
-            if (!confirmed) return;
+        deleteIconButton.addEventListener("click", function () {
 
             iconFile.value = "";
 
@@ -267,7 +460,107 @@
 
             hidePreview();
 
-        }
+        });
+
+        // -------------------------------
+        // AJAX CREATE
+        // -------------------------------
+
+        categoryForm.addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            hideMessage();
+
+            clearValidationErrors();
+
+            // Run jQuery unobtrusive validation.
+            if (!$(categoryForm).valid()) {
+
+                return;
+
+            }
+
+            const formData = new FormData(categoryForm);
+
+            setLoading(true);
+
+            try {
+
+                const response = await fetch(categoryForm.action, {
+
+                    method: "POST",
+
+                    body: formData,
+
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+
+                    if (data.errors) {
+
+                        showValidationErrors(data.errors);
+
+                        showMessage(
+                            "Please correct the errors below.",
+                            "danger"
+                        );
+
+                    }
+                    else {
+
+                        showMessage(
+                            data.message || "Unable to create category.",
+                            "danger"
+                        );
+
+                    }
+
+                    return;
+
+                }
+
+                showMessage(data.message, "success");
+
+                // Reset the form after successful creation.
+                categoryForm.reset();
+
+                revokeCurrentObjectUrl();
+
+                hidePreview();
+
+                clearValidationErrors();
+
+                if ($(categoryForm).data("validator")) {
+
+                    $(categoryForm).validate().resetForm();
+
+                }
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                showMessage(
+                    "An unexpected error occurred. Please try again.",
+                    "danger"
+                );
+
+            }
+            finally {
+
+                setLoading(false);
+
+            }
+
+        });
 
         window.addEventListener("beforeunload", function () {
 

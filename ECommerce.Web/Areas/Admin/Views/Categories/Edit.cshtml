@@ -7,7 +7,6 @@
 
 <div class="container-fluid">
 
-    <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-1">Edit Category</h2>
@@ -29,8 +28,12 @@
 
         <div class="card-body">
 
-            <!-- EDIT CATEGORY FORM -->
-            <form asp-area="Admin"
+            <div id="formMessage"
+                 class="alert d-none"
+                 role="alert"></div>
+
+            <form id="categoryForm"
+                  asp-area="Admin"
                   asp-controller="Categories"
                   asp-action="Edit"
                   asp-route-slug="@ViewBag.Slug"
@@ -39,46 +42,51 @@
 
                 @Html.AntiForgeryToken()
 
-                <div asp-validation-summary="ModelOnly"
+                <div asp-validation-summary="All"
                      class="text-danger mb-3"></div>
 
                 <input type="hidden" asp-for="Id" />
 
-                <!-- Category Name -->
                 <div class="mb-4">
+
                     <label asp-for="Category.Name"
                            class="form-label fw-semibold">
                         Category Name
                     </label>
 
                     <input asp-for="Category.Name"
-                           class="form-control" />
+                           class="form-control"
+                           placeholder="Category name"
+                           required
+                           maxlength="100" />
 
                     <span asp-validation-for="Category.Name"
                           class="text-danger"></span>
+
                 </div>
 
-                <!-- Category Slug -->
                 <div class="mb-4">
+
                     <label asp-for="Category.Slug"
                            class="form-label fw-semibold">
                         URL Slug
                     </label>
 
                     <input asp-for="Category.Slug"
-                           class="form-control" />
+                           class="form-control"
+                           placeholder="category-slug" />
 
                     <span asp-validation-for="Category.Slug"
                           class="text-danger"></span>
+
                 </div>
 
                 <hr />
 
-                <!-- Category Icon -->
                 <h5 class="mb-3">Category Icon</h5>
 
-                <!-- Icon URL -->
                 <div class="mb-3">
+
                     <label asp-for="Category.IconImageUrl"
                            class="form-label">
                         Icon Image URL
@@ -88,10 +96,14 @@
                            id="iconUrl"
                            class="form-control"
                            placeholder="Enter image URL" />
+
+                    <span asp-validation-for="Category.IconImageUrl"
+                          class="text-danger"></span>
+
                 </div>
 
-                <!-- Upload Icon -->
                 <div class="mb-3">
+
                     <label asp-for="Category.IconImage"
                            class="form-label">
                         Upload New Icon
@@ -103,13 +115,16 @@
                            class="form-control"
                            accept=".jpg,.jpeg,.png,.gif,.webp,image/*" />
 
+                    <span asp-validation-for="Category.IconImage"
+                          class="text-danger"></span>
+
                     <div class="form-text">
                         Images are automatically converted to WebP.
                         Uploading a new image replaces the existing icon.
                     </div>
+
                 </div>
 
-                <!-- Icon Preview -->
                 <div class="mb-3">
 
                     <label class="form-label">
@@ -131,24 +146,24 @@
                                     border-radius:8px;
                                     padding:8px;" />
 
-                        @if (!string.IsNullOrWhiteSpace(Model.Category.IconImageUrl))
-                        {
-                            <button type="button"
-                                    class="btn btn-outline-danger"
-                                    onclick="deleteCategoryIcon()">
+                        <button type="button"
+                                id="deleteIconButton"
+                                class="btn btn-outline-danger"
+                                style="@(string.IsNullOrWhiteSpace(Model.Category.IconImageUrl)
+                                            ? "display:none;"
+                                            : "display:inline-block;")">
 
-                                <i class="bi bi-trash"></i>
-                                Delete Image
+                            <i class="bi bi-trash"></i>
+                            Delete Image
 
-                            </button>
-                        }
+                        </button>
 
                     </div>
+
                 </div>
 
                 <hr />
 
-                <!-- Actions -->
                 <div class="d-flex justify-content-end gap-2">
 
                     <a asp-action="Index"
@@ -157,16 +172,22 @@
                     </a>
 
                     <button type="submit"
+                            id="saveCategoryButton"
                             class="btn btn-success px-4">
-                        Save Category
+
+                        <span id="saveButtonText">Save Changes</span>
+
+                        <span id="saveSpinner"
+                              class="spinner-border spinner-border-sm ms-2 d-none"
+                              role="status">
+                        </span>
+
                     </button>
 
                 </div>
 
             </form>
-            <!-- END EDIT CATEGORY FORM -->
 
-            <!-- DELETE ICON FORM: MUST BE OUTSIDE EDIT FORM -->
             <form id="deleteIconForm"
                   asp-area="Admin"
                   asp-controller="Categories"
@@ -188,50 +209,377 @@
 
     <script>
 
-        // Elements
+        const categoryForm = document.getElementById("categoryForm");
+
+        const deleteIconForm = document.getElementById("deleteIconForm");
+
         const iconFile = document.getElementById("iconFile");
         const iconUrl = document.getElementById("iconUrl");
+
         const iconPreview = document.getElementById("iconPreview");
+        const deleteIconButton = document.getElementById("deleteIconButton");
+
+        const formMessage = document.getElementById("formMessage");
+
+        const saveCategoryButton = document.getElementById("saveCategoryButton");
+        const saveButtonText = document.getElementById("saveButtonText");
+        const saveSpinner = document.getElementById("saveSpinner");
 
         let currentObjectUrl = null;
 
-        // Preview uploaded image
+ 
+        // MESSAGE
+ 
+
+        function showMessage(message, type) {
+
+            formMessage.textContent = message;
+
+            formMessage.className =
+                "alert alert-" + type;
+
+            formMessage.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest"
+            });
+
+        }
+
+        function hideMessage() {
+
+            formMessage.textContent = "";
+
+            formMessage.className = "alert d-none";
+
+        }
+
+ 
+        // VALIDATION
+ 
+
+        function clearValidationErrors() {
+
+            document.querySelectorAll("[data-valmsg-for]").forEach(element => {
+
+                element.textContent = "";
+
+                element.classList.remove("field-validation-error");
+
+                element.classList.add("field-validation-valid");
+
+            });
+
+            const summary = document.querySelector(
+                '[data-valmsg-summary="true"]'
+            );
+
+            if (summary) {
+
+                summary.innerHTML = "";
+
+                summary.classList.remove("validation-summary-errors");
+
+                summary.classList.add("validation-summary-valid");
+
+            }
+
+        }
+
+        function showValidationErrors(errors) {
+
+            clearValidationErrors();
+
+            const summary = document.querySelector(
+                '[data-valmsg-summary="true"]'
+            );
+
+            let allMessages = [];
+
+            Object.entries(errors).forEach(([key, messages]) => {
+
+                messages.forEach(message => allMessages.push(message));
+
+                const validationElement = Array.from(
+                    document.querySelectorAll("[data-valmsg-for]")
+                ).find(element =>
+                    element.getAttribute("data-valmsg-for") === key
+                );
+
+                if (validationElement) {
+
+                    validationElement.textContent = messages.join(" ");
+
+                    validationElement.classList.remove(
+                        "field-validation-valid"
+                    );
+
+                    validationElement.classList.add(
+                        "field-validation-error"
+                    );
+
+                }
+
+            });
+
+            if (summary && allMessages.length > 0) {
+
+                const ul = document.createElement("ul");
+
+                allMessages.forEach(message => {
+
+                    const li = document.createElement("li");
+
+                    li.textContent = message;
+
+                    ul.appendChild(li);
+
+                });
+
+                summary.innerHTML = "";
+
+                summary.appendChild(ul);
+
+                summary.classList.remove("validation-summary-valid");
+
+                summary.classList.add("validation-summary-errors");
+
+            }
+
+        }
+
+ 
+        // BUTTON LOADING
+ 
+
+        function setLoading(isLoading) {
+
+            saveCategoryButton.disabled = isLoading;
+
+            saveSpinner.classList.toggle("d-none", !isLoading);
+
+            saveButtonText.textContent = isLoading
+                ? "Saving..."
+                : "Save Changes";
+
+        }
+
+ 
+        // IMAGE PREVIEW
+ 
+
+        function showPreview(src) {
+
+            iconPreview.src = src;
+
+            iconPreview.style.display = "block";
+
+            deleteIconButton.style.display = "inline-block";
+
+        }
+
+        function hidePreview() {
+
+            iconPreview.src = "";
+
+            iconPreview.style.display = "none";
+
+            deleteIconButton.style.display = "none";
+
+        }
+
+        function revokeCurrentObjectUrl() {
+
+            if (currentObjectUrl) {
+
+                URL.revokeObjectURL(currentObjectUrl);
+
+                currentObjectUrl = null;
+
+            }
+
+        }
+
         iconFile.addEventListener("change", function () {
 
             const file = this.files[0];
 
             if (!file) return;
 
-            if (currentObjectUrl) {
-                URL.revokeObjectURL(currentObjectUrl);
+            if (!file.type.startsWith("image/")) {
+
+                alert("Please select a valid image.");
+
+                this.value = "";
+
+                return;
+
             }
+
+            revokeCurrentObjectUrl();
 
             currentObjectUrl = URL.createObjectURL(file);
 
-            iconPreview.src = currentObjectUrl;
-            iconPreview.style.display = "block";
+            showPreview(currentObjectUrl);
 
         });
 
-        // Preview image URL
         iconUrl.addEventListener("input", function () {
 
             if (iconFile.files.length > 0) return;
 
-            iconPreview.src = this.value;
-            iconPreview.style.display = this.value ? "block" : "none";
+            const url = this.value.trim();
+
+            if (!url) {
+
+                hidePreview();
+
+                return;
+
+            }
+
+            try {
+
+                const parsedUrl = new URL(url);
+
+                if (
+                    parsedUrl.protocol !== "http:" &&
+                    parsedUrl.protocol !== "https:"
+                ) {
+
+                    hidePreview();
+
+                    return;
+
+                }
+
+                showPreview(parsedUrl.href);
+
+            }
+            catch {
+
+                hidePreview();
+
+            }
 
         });
 
-        // Hide broken image
         iconPreview.addEventListener("error", function () {
 
-            this.style.display = "none";
+            hidePreview();
 
         });
 
-        // Delete category icon
-        function deleteCategoryIcon() {
+ 
+        // AJAX UPDATE
+ 
+
+        categoryForm.addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            hideMessage();
+
+            clearValidationErrors();
+
+            if (!$(categoryForm).valid()) {
+
+                return;
+
+            }
+
+            const formData = new FormData(categoryForm);
+
+            setLoading(true);
+
+            try {
+
+                const response = await fetch(categoryForm.action, {
+
+                    method: "POST",
+
+                    body: formData,
+
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+
+                    if (data.errors) {
+
+                        showValidationErrors(data.errors);
+
+                        showMessage(
+                            "Please correct the errors below.",
+                            "danger"
+                        );
+
+                    }
+                    else {
+
+                        showMessage(
+                            data.message || "Unable to update category.",
+                            "danger"
+                        );
+
+                    }
+
+                    return;
+
+                }
+
+                showMessage(data.message, "success");
+if (data.category && data.category.slug) {
+
+    const newSlug = data.category.slug;
+
+    const editUrl = new URL(categoryForm.action);
+
+    const editSegments = editUrl.pathname.split("/");
+
+    editSegments[editSegments.length - 1] =
+        encodeURIComponent(newSlug);
+
+    editUrl.pathname = editSegments.join("/");
+
+    categoryForm.action = editUrl.toString();
+
+    const deleteUrl = new URL(deleteIconForm.action);
+
+    deleteUrl.searchParams.set("slug", newSlug);
+
+    deleteIconForm.action = deleteUrl.toString();
+
+}
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                showMessage(
+                    "An unexpected error occurred. Please try again.",
+                    "danger"
+                );
+
+            }
+            finally {
+
+                setLoading(false);
+
+            }
+
+        });
+
+ 
+        // AJAX DELETE ICON
+ 
+
+        deleteIconButton.addEventListener("click", async function () {
 
             const confirmed = confirm(
                 "Are you sure you want to permanently delete this category icon?"
@@ -239,9 +587,74 @@
 
             if (!confirmed) return;
 
-            document.getElementById("deleteIconForm").requestSubmit();
+            deleteIconButton.disabled = true;
 
-        }
+            hideMessage();
+
+            try {
+
+                const formData = new FormData(deleteIconForm);
+
+                const response = await fetch(deleteIconForm.action, {
+
+                    method: "POST",
+
+                    body: formData,
+
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+
+                    showMessage(
+                        data.message || "Unable to delete category icon.",
+                        "danger"
+                    );
+
+                    return;
+
+                }
+
+                // Clear the icon from the form after successful deletion.
+                iconUrl.value = "";
+
+                iconFile.value = "";
+
+                revokeCurrentObjectUrl();
+
+                hidePreview();
+
+                showMessage(data.message, "success");
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                showMessage(
+                    "An unexpected error occurred while deleting the icon.",
+                    "danger"
+                );
+
+            }
+            finally {
+
+                deleteIconButton.disabled = false;
+
+            }
+
+        });
+
+        window.addEventListener("beforeunload", function () {
+
+            revokeCurrentObjectUrl();
+
+        });
 
     </script>
 }
